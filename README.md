@@ -9,6 +9,10 @@
 用官方原版米家 App 直接添加绑定（无需 Home Assistant），温湿度 / CO₂ 经蓝牙
 网关上云、小爱可语音查询。见 [miot-t3pro/](miot-t3pro/)。
 
+## 无线免拆刷机（原厂 OTA，推荐先看）
+
+如果你的 **BRY88AB151K** 仍运行大金原厂固件，可以直接通过背面 `RESET` 按钮手势进入原厂 TCP `8555` OTA 服务，无需拆机、无需 USB 转 TTL 串口线，直接刷入本仓库 `firmware/ota/` 中的固件。详细步骤、固件 SHA-256 清单与注意事项见 [README-STOCK-OTA.md](README-STOCK-OTA.md)。
+
 ## 编译以及烧录
 1.按照参考链接[视频教程](https://www.bilibili.com/video/BV1PY4y1y7sE)进行拆解。
 
