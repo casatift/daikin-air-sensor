@@ -9,6 +9,8 @@
 用官方原版米家 App 直接添加绑定（无需 Home Assistant），温湿度 / CO₂ 经蓝牙
 网关上云、小爱可语音查询。见 [miot-t3pro/](miot-t3pro/)。
 
+BRY88AB151K 也可以使用 **ESPHome + 米家 3 Pro** 的 v18 固件。同一份 OTA 文件支持 PM2005 和 PM2105 自动识别。[v18 固件和编译说明](miot-t3pro/esphome/)
+
 ## 无线免拆刷机（原厂 OTA · AI 自动执行版，推荐先看）
 
 如果你的 **BRY88AB151K** 仍运行大金原厂固件，可以直接把 [README-STOCK-OTA.md](README-STOCK-OTA.md) 链接贴给具备终端能力的 AI：AI 会自动下载并校验默认 **2105 版 V15 固件**（`daikin-air-t3pro-PM2105-v15.ota.bin`），引导你戳背面 `RESET` 按钮，你回复“准备好了”后由 AI 自动切 Wi-Fi 连接大金热点刷机，并在重启后自动连上 `DAIKIN Fallback Hotspot` 打开配网网页。
