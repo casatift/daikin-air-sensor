@@ -13,7 +13,7 @@ BRY88AB151K 也可以使用 **ESPHome + 米家 3 Pro** 的 v18 固件。同一�
 
 ## 无线免拆刷机（原厂 OTA · AI 自动执行版，推荐先看）
 
-如果你的 **BRY88AB151K** 仍运行大金原厂固件，可以直接把 [README-STOCK-OTA.md](README-STOCK-OTA.md) 链接贴给具备终端能力的 AI：AI 会自动下载并校验默认 **2105 版 V15 固件**（`daikin-air-t3pro-PM2105-v15.ota.bin`），引导你戳背面 `RESET` 按钮，你回复“准备好了”后由 AI 自动切 Wi-Fi 连接大金热点刷机，并在重启后自动连上 `DAIKIN Fallback Hotspot` 打开配网网页。
+如果你的 **BRY88AB151K** 仍运行大金原厂固件，可以直接把 [README-STOCK-OTA.md](README-STOCK-OTA.md) 链接贴给具备终端能力的 AI：AI 会自动下载并校验默认 **V18 双模固件**（`daikin-air-t3pro-v18.ota.bin`，已合并 PM2005/PM2105 自动识别），引导你戳背面 `RESET` 按钮，你回复“准备好了”后由 AI 自动切 Wi-Fi 连接大金热点刷机，并在重启后自动连上 `DAIKIN Fallback Hotspot` 打开配网网页。
 
 ## 编译以及烧录
 1.按照参考链接[视频教程](https://www.bilibili.com/video/BV1PY4y1y7sE)进行拆解。
