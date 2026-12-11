@@ -1,0 +1,326 @@
+substitutions:
+  name: daikin-g3-sensor
+  friendly: "DAIKIN G3"
+
+esphome:
+  name: ${name}
+  project:
+    name: "DAIKIN.BRY88BBA15G"
+    version: "T3PRO-G3-v2"
+  name_add_mac_suffix: false
+  on_boot:
+    - priority: 800
+      then:
+        - lambda: |-
+            id(miot)->set_identity_mac();
+    - priority: -100
+      then:
+        - lambda: |-
+            id(miot)->set_characteristics(id(chr0010), id(chr0019), id(chr001a), id(chr001b));
+
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [miot_t3pro, daikin_g3_screen]
+
+# ---------------- BLE / Mi Home 3 Pro (MJWSD07MMC) ----------------
+esp32_ble:
+  name: MJWSD07MMC
+  max_connections: 1
+  enable_on_boot: true
+
+esp32_ble_server:
+  max_clients: 1
+  on_connect:
+    - lambda: |-
+        ::miot->on_connect(id);
+  on_disconnect:
+    - lambda: |-
+        ::miot->on_disconnect(id);
+  services:
+    - uuid: "FE95"
+      advertise: true
+      characteristics:
+        - uuid: "0010"
+          id: chr0010
+          write: true
+          write_no_response: true
+          notify: true
+          on_write:
+            - lambda: |-
+                ::miot->on_gatt_write(0x0010, x);
+        - uuid: "0019"
+          id: chr0019
+          write: true
+          write_no_response: true
+          notify: true
+          on_write:
+            - lambda: |-
+                ::miot->on_gatt_write(0x0019, x);
+        - uuid: "001A"
+          id: chr001a
+          write: true
+          write_no_response: true
+          notify: true
+          on_write:
+            - lambda: |-
+                ::miot->on_gatt_write(0x001A, x);
+        - uuid: "001B"
+          id: chr001b
+          write: true
+          write_no_response: true
+          notify: true
+          on_write:
+            - lambda: |-
+                ::miot->on_gatt_write(0x001B, x);
+
+miot_t3pro:
+  id: miot
+
+# ---------------- ESP32 & Networking ----------------
+esp32:
+  board: nodemcu-32s
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_MBEDTLS_CCM_C: y
+      CONFIG_MBEDTLS_HKDF_C: y
+      CONFIG_LWIP_MAX_SOCKETS: "20"
+      CONFIG_COMPILER_OPTIMIZATION_SIZE: y
+
+wifi:
+  ap:
+    ssid: "DAIKIN-G3 Fallback Hotspot"
+
+captive_portal:
+
+api:
+  reboot_timeout: 0s
+  actions:
+    - action: set_weather
+      variables:
+        temperature: int
+        humidity: int
+        pm25: int
+        weather_code: int
+      then:
+        - lambda: |-
+            id(g3_screen)->set_weather(temperature, humidity, pm25, weather_code);
+    - action: set_dnd
+      variables:
+        enabled: bool
+        start_time: string
+        end_time: string
+      then:
+        - lambda: |-
+            id(g3_screen)->set_dnd(enabled, start_time, end_time);
+
+ota:
+  - platform: esphome
+
+web_server:
+  port: 80
+
+logger:
+  level: INFO
+
+time:
+  - platform: sntp
+    id: sntp_time
+    timezone: CST-8
+    servers:
+      - ntp.aliyun.com
+      - cn.pool.ntp.org
+      - pool.ntp.org
+
+# ---------------- Stock SWM34S Screen MCU UART1 ----------------
+uart:
+  - id: screen_uart
+    tx_pin: 16
+    rx_pin: 17
+    baud_rate: 115200
+    rx_buffer_size: 4096
+
+daikin_g3_screen:
+  id: g3_screen
+  uart_id: screen_uart
+  temperature:
+    name: "${friendly} Temperature"
+    id: g3_temperature
+    on_value:
+      - lambda: |-
+          id(miot)->set_temperature(x);
+  humidity:
+    name: "${friendly} Humidity"
+    id: g3_humidity
+    on_value:
+      - lambda: |-
+          id(miot)->set_humidity(x);
+  co2:
+    name: "${friendly} CO2"
+    id: g3_co2
+    on_value:
+      - lambda: |-
+          id(miot)->set_co2(x);
+  pm_2_5:
+    name: "${friendly} PM2.5"
+    id: g3_pm25
+  tvoc:
+    name: "${friendly} TVOC"
+    id: g3_tvoc
+
+sensor:
+  - platform: wifi_signal
+    name: "${friendly} WiFi Signal"
+    update_interval: 60s
+
+# ---------------- Screen Brightness & DND Controls ----------------
+number:
+  - platform: template
+    name: "${friendly} Screen Brightness"
+    id: screen_brightness
+    entity_category: config
+    icon: mdi:brightness-6
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 5
+    initial_value: 80
+    restore_value: true
+    optimistic: true
+    set_action:
+      - lambda: |-
+          id(g3_screen)->set_brightness((int) x);
+  - platform: template
+    name: "${friendly} Outdoor Temperature"
+    id: outdoor_temp
+    entity_category: config
+    unit_of_measurement: "°C"
+    min_value: -50
+    max_value: 60
+    step: 1
+    optimistic: true
+    set_action:
+      - lambda: |-
+          id(g3_screen)->set_outdoor_temp((int) x);
+  - platform: template
+    name: "${friendly} Outdoor Humidity"
+    id: outdoor_hum
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    optimistic: true
+    set_action:
+      - lambda: |-
+          id(g3_screen)->set_outdoor_humidity((int) x);
+  - platform: template
+    name: "${friendly} Outdoor PM2.5"
+    id: outdoor_pm25
+    entity_category: config
+    unit_of_measurement: "µg/m³"
+    min_value: 0
+    max_value: 500
+    step: 1
+    optimistic: true
+    set_action:
+      - lambda: |-
+          id(g3_screen)->set_outdoor_pm25((int) x);
+
+switch:
+  - platform: template
+    name: "${friendly} Do Not Disturb"
+    id: screen_dnd
+    entity_category: config
+    icon: mdi:moon-waning-crescent
+    restore_mode: RESTORE_DEFAULT_OFF
+    optimistic: true
+    turn_on_action:
+      - lambda: |-
+          id(g3_screen)->set_dnd_state(true);
+    turn_off_action:
+      - lambda: |-
+          id(g3_screen)->set_dnd_state(false);
+
+text:
+  - platform: template
+    name: "${friendly} DND Start Time"
+    id: dnd_start_time
+    entity_category: config
+    icon: mdi:clock-start
+    mode: text
+    initial_value: "22:00"
+    restore_value: true
+    optimistic: true
+    set_action:
+      - lambda: |-
+          id(g3_screen)->set_dnd_start(x);
+  - platform: template
+    name: "${friendly} DND End Time"
+    id: dnd_end_time
+    entity_category: config
+    icon: mdi:clock-end
+    mode: text
+    initial_value: "07:00"
+    restore_value: true
+    optimistic: true
+    set_action:
+      - lambda: |-
+          id(g3_screen)->set_dnd_end(x);
+
+select:
+  - platform: template
+    name: "${friendly} Weather Icon"
+    id: weather_icon
+    entity_category: config
+    optimistic: true
+    options:
+      - "0 - Unknown"
+      - "1 - Sunny"
+      - "2 - Partly Cloudy"
+      - "3 - Cloudy"
+      - "4 - Rain"
+      - "5 - Snow"
+      - "6 - Fog"
+      - "7 - Haze"
+      - "8 - Wind/Dust"
+    initial_option: "0 - Unknown"
+    set_action:
+      - lambda: |-
+          if (!x.empty() && x[0] >= '0' && x[0] <= '8') {
+            id(g3_screen)->set_weather_code(x[0] - '0');
+          }
+
+# ---------------- Utility & Calibration Buttons ----------------
+button:
+  - platform: template
+    name: "${friendly} CO2 Calibration (400ppm)"
+    entity_category: config
+    icon: mdi:molecule-co2
+    on_press:
+      - lambda: |-
+          id(g3_screen)->calibrate_co2();
+  - platform: template
+    name: "${friendly} TVOC Calibration"
+    entity_category: config
+    icon: mdi:air-filter
+    on_press:
+      - lambda: |-
+          id(g3_screen)->calibrate_tvoc();
+  - platform: template
+    name: "Mi Home Re-pair"
+    entity_category: config
+    on_press:
+      - lambda: |-
+          id(miot)->unbind_live();
+  - platform: template
+    name: "${friendly} Refresh Sensors"
+    entity_category: diagnostic
+    on_press:
+      - lambda: |-
+          id(g3_screen)->request_snapshot();
+  - platform: restart
+    name: "${friendly} Restart"
+    entity_category: diagnostic
