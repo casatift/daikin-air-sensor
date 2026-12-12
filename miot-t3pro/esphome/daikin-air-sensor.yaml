@@ -6,7 +6,7 @@ esphome:
   name: ${name}
   project:
     name: "DAIKIN.BRY88AB151K"
-    version: "T3PRO-v19.1-en"
+    version: "T3PRO-v19.2-en"
   # ESPHome 也会把此后缀加到自定义 BLE 名称，导致扫描应答的厂商数据被截断。
   name_add_mac_suffix: false
   on_boot:
@@ -182,6 +182,8 @@ sensor:
 
   - platform: sgp30
     i2c_id: th_bus
+    # The SGP30's dynamic baseline compensation requires one measurement per second.
+    update_interval: 1s
     compensation:
       temperature_source: temperature
       humidity_source: humidity

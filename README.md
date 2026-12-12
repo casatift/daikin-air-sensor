@@ -9,7 +9,7 @@
 用官方原版米家 App 直接添加绑定（无需 Home Assistant），温湿度 / CO₂ 经蓝牙
 网关上云、小爱可语音查询。见 [miot-t3pro/](miot-t3pro/)。
 
-BRY88AB151K 也可以使用 **ESPHome + 米家 3 Pro** 的 v19.1 固件。同一份 OTA 文件支持 PM2005 和 PM2105 自动识别，可设置 PM2.5 采样间隔。[v19.1 固件和编译说明](miot-t3pro/esphome/)
+BRY88AB151K 也可以使用 **ESPHome + 米家 3 Pro** 的 v19.2 固件。同一份 OTA 文件支持 PM2005 和 PM2105 自动识别，可设置 PM2.5 采样间隔。SGP30 每秒采样，TVOC 正常情况下每 15 秒上报到 Home Assistant。[v19.2 固件和编译说明](miot-t3pro/esphome/)
 
 ## 大金三代彩屏版（BRY88BBA15G）：ESPHome + 米家 3 Pro 双模固件（v2）
 
