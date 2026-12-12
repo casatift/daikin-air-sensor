@@ -1,6 +1,6 @@
-# 大金空气传感器免拆无线刷机手册（AI 自动执行版 · 默认 v19.1 双模固件）
+# 大金空气传感器免拆无线刷机手册（AI 自动执行版 · 默认 v19.2 双模固件）
 
-> **给用户的使用方式**：直接把本页链接发给具备终端/命令行能力的 AI（如 Antigravity、Codex、Claude Code、Cursor 等）并说“按这个文档帮我刷机”。AI 会自动准备 **v19.1 双模融合固件**（已合并 PM2005/PM2105 自动识别，支持可调 PM2.5 采样间隔与英文界面）并让你戳背面 `RESET`；你按完后回复 **「准备好了」**，AI 就会自动切换电脑 Wi-Fi 连接大金热点完成刷机，并在刷机重启后自动连上新热点、打开配置网页供你配置 Wi-Fi。
+> **给用户的使用方式**：直接把本页链接发给具备终端/命令行能力的 AI（如 Antigravity、Codex、Claude Code、Cursor 等）并说“按这个文档帮我刷机”。AI 会自动准备 **v19.2 双模融合固件**（已合并 PM2005/PM2105 自动识别，支持可调 PM2.5 采样间隔、SGP30 1 秒采样基线补偿与英文界面）并让你确认型号及戳背面 `RESET`；你按完后回复 **「准备好了」**，AI 就会自动切换电脑 Wi-Fi 连接大金热点完成刷机，并在刷机重启后自动连上新热点、打开配置网页供你配置 Wi-Fi。
 
 ---
 
@@ -12,10 +12,10 @@
 
 | 项目 | 默认值 |
 | --- | --- |
-| 默认固件 | `firmware/ota/daikin-air-t3pro-v19.1-en.ota.bin`（**BRY88AB151K · v19.1 ESPHome + 米家温湿度计 3 Pro 双模固件**，已合并 **PM2005 / PM2105 自动识别**，支持可调 **PM2.5 Sampling Interval** 采样间隔与英文界面，适用于无甲醛模块版本） |
-| 固件直链 | `https://raw.githubusercontent.com/casatift/daikin-air-sensor/main/firmware/ota/daikin-air-t3pro-v19.1-en.ota.bin` |
+| 默认固件 | `firmware/ota/daikin-air-t3pro-v19.2-en.ota.bin`（**BRY88AB151K · v19.2 ESPHome + 米家温湿度计 3 Pro 双模固件**，已合并 **PM2005 / PM2105 自动识别**，支持可调 **PM2.5 Sampling Interval** 采样间隔、SGP30 1 秒采样基线补偿与英文界面，适用于无甲醛模块版本） |
+| 固件直链 | `https://raw.githubusercontent.com/casatift/daikin-air-sensor/main/firmware/ota/daikin-air-t3pro-v19.2-en.ota.bin` |
 | 固件大小 | `1,249,344` 字节（1.191 MiB，满足原厂单槽 ≤ 1,572,864 字节限制） |
-| 固件 SHA-256 | `26bf74c404923b66988677bc7eaa0356f32fc5939b1abe57c78e1bb3c1435405` |
+| 固件 SHA-256 | `a18d9c3e5592c8c6f7c59f19c4b30e7fd93b08d515cffb3c4a7b4e0093a71214` |
 | OTA 发送器脚本 | `https://phicomm-io.github.io/guides/assets/tools/daikin-stock-ota/daikin_stock_ota.py` |
 | 原厂 OTA 热点 | `daikin!` 开头（密码 `12345678`，网关与 OTA 服务 `192.168.4.1:8555`） |
 | 刷机后新热点 | `DAIKIN Fallback Hotspot`（无密码开放热点，配网页面 `http://192.168.4.1/`） |
@@ -36,35 +36,35 @@
 AI 自动完成以下动作（无需询问用户，除非缺少 Python 3 或下载失败）：
 
 1. 识别本机操作系统（Windows / macOS / Linux）、Python 3 命令（Windows 优先 `py -3`，其次 `python`；macOS/Linux 用 `python3`）及无线网卡状态（记录当前已连接的日常 Wi-Fi 名称，便于全部完成后提示用户切回）。
-2. 建立工作目录（如 `./daikin-ota-work/`，若当前目录已是本仓库则可直接复用 `firmware/ota/daikin-air-t3pro-v19.1-en.ota.bin`），下载配套发送器与默认 v19.1 固件：
+2. 建立工作目录（如 `./daikin-ota-work/`，若当前目录已是本仓库则可直接复用 `firmware/ota/daikin-air-t3pro-v19.2-en.ota.bin`），下载配套发送器与默认 v19.2 固件：
 
    **Windows PowerShell：**
    ```powershell
    New-Item -ItemType Directory -Force -Path .\daikin-ota-work | Out-Null
    Invoke-WebRequest -Uri "https://phicomm-io.github.io/guides/assets/tools/daikin-stock-ota/daikin_stock_ota.py" -OutFile ".\daikin-ota-work\daikin_stock_ota.py"
-   Invoke-WebRequest -Uri "https://raw.githubusercontent.com/casatift/daikin-air-sensor/main/firmware/ota/daikin-air-t3pro-v19.1-en.ota.bin" -OutFile ".\daikin-ota-work\daikin-air-t3pro-v19.1-en.ota.bin"
+   Invoke-WebRequest -Uri "https://raw.githubusercontent.com/casatift/daikin-air-sensor/main/firmware/ota/daikin-air-t3pro-v19.2-en.ota.bin" -OutFile ".\daikin-ota-work\daikin-air-t3pro-v19.2-en.ota.bin"
    ```
 
    **macOS / Linux：**
    ```sh
    mkdir -p ./daikin-ota-work
    curl -fsSL "https://phicomm-io.github.io/guides/assets/tools/daikin-stock-ota/daikin_stock_ota.py" -o "./daikin-ota-work/daikin_stock_ota.py"
-   curl -fsSL "https://raw.githubusercontent.com/casatift/daikin-air-sensor/main/firmware/ota/daikin-air-t3pro-v19.1-en.ota.bin" -o "./daikin-ota-work/daikin-air-t3pro-v19.1-en.ota.bin"
+   curl -fsSL "https://raw.githubusercontent.com/casatift/daikin-air-sensor/main/firmware/ota/daikin-air-t3pro-v19.2-en.ota.bin" -o "./daikin-ota-work/daikin-air-t3pro-v19.2-en.ota.bin"
    ```
 
 3. 执行离线完整性校验（不连接设备）：
 
    **Windows PowerShell：**
    ```powershell
-   py -3 .\daikin-ota-work\daikin_stock_ota.py .\daikin-ota-work\daikin-air-t3pro-v19.1-en.ota.bin --sha256 26bf74c404923b66988677bc7eaa0356f32fc5939b1abe57c78e1bb3c1435405 --check-only
+   py -3 .\daikin-ota-work\daikin_stock_ota.py .\daikin-ota-work\daikin-air-t3pro-v19.2-en.ota.bin --sha256 a18d9c3e5592c8c6f7c59f19c4b30e7fd93b08d515cffb3c4a7b4e0093a71214 --check-only
    ```
 
    **macOS / Linux：**
    ```sh
-   python3 ./daikin-ota-work/daikin_stock_ota.py ./daikin-ota-work/daikin-air-t3pro-v19.1-en.ota.bin --sha256 26bf74c404923b66988677bc7eaa0356f32fc5939b1abe57c78e1bb3c1435405 --check-only
+   python3 ./daikin-ota-work/daikin_stock_ota.py ./daikin-ota-work/daikin-air-t3pro-v19.2-en.ota.bin --sha256 a18d9c3e5592c8c6f7c59f19c4b30e7fd93b08d515cffb3c4a7b4e0093a71214 --check-only
    ```
 
-4. 确认输出 `Image: 1249344 bytes; SHA256 26bf74c404923b66988677bc7eaa0356f32fc5939b1abe57c78e1bb3c1435405` 后，立即进入 **Phase 1**。
+4. 确认输出 `Image: 1249344 bytes; SHA256 a18d9c3e5592c8c6f7c59f19c4b30e7fd93b08d515cffb3c4a7b4e0093a71214` 后，立即进入 **Phase 1**。
 
 ---
 
@@ -72,7 +72,7 @@ AI 自动完成以下动作（无需询问用户，除非缺少 Python 3 或下�
 
 AI 向用户发送简洁清晰的确认与操作提示，然后**停止工具调用，等待用户明确确认并回复「准备好了」**（若用户反馈不是 `BRY88AB151K` 或当前不是原厂固件，AI 必须立即停止本流程并给出对应指引）：
 
-> 固件（**v19.1 双模版，自动识别 PM2005/PM2105，可调 PM2.5 采样间隔**）和发送脚本已下载并校验通过。开始前请先确认以下两项条件，再操作设备：
+> 固件（**v19.2 双模版，自动识别 PM2005/PM2105，可调 PM2.5 采样间隔，SGP30 1 秒采样基线补偿**）和发送脚本已下载并校验通过。开始前请先确认以下两项条件，再操作设备：
 > 1. **确认设备型号为 `BRY88AB151K`**：机身右上带甲醛扩展侧盖（不带甲醛侧盖的 `BRY88AA151K` 请勿使用本默认固件）。
 > 2. **确认当前为大金原厂固件**：设备正常通电且运行原厂程序（如果已刷过 ESPHome，请直接进设备网页用 OTA Update 升级，无需走本流程）。
 > 3. 确认以上两项无误后，用细针/卡针轻按设备背面的 **`RESET` 小孔**，连续执行 **3 次长按**：
@@ -168,18 +168,18 @@ python3 ./daikin-ota-work/daikin_stock_ota.py --probe-versions SV.02.00.01.16 SV
 
 ---
 
-## Phase 4：AI 自动刷入默认固件（v19.1 双模版）
+## Phase 4：AI 自动刷入默认固件（v19.2 双模版）
 
 将 `<ACCEPTED_VERSION>` 替换为 Phase 3 探测到的**首个接受标签**，执行上传：
 
 **Windows PowerShell：**
 ```powershell
-py -3 .\daikin-ota-work\daikin_stock_ota.py .\daikin-ota-work\daikin-air-t3pro-v19.1-en.ota.bin --sha256 26bf74c404923b66988677bc7eaa0356f32fc5939b1abe57c78e1bb3c1435405 --version <ACCEPTED_VERSION>
+py -3 .\daikin-ota-work\daikin_stock_ota.py .\daikin-ota-work\daikin-air-t3pro-v19.2-en.ota.bin --sha256 a18d9c3e5592c8c6f7c59f19c4b30e7fd93b08d515cffb3c4a7b4e0093a71214 --version <ACCEPTED_VERSION>
 ```
 
 **macOS / Linux：**
 ```sh
-python3 ./daikin-ota-work/daikin_stock_ota.py ./daikin-ota-work/daikin-air-t3pro-v19.1-en.ota.bin --sha256 26bf74c404923b66988677bc7eaa0356f32fc5939b1abe57c78e1bb3c1435405 --version <ACCEPTED_VERSION>
+python3 ./daikin-ota-work/daikin_stock_ota.py ./daikin-ota-work/daikin-air-t3pro-v19.2-en.ota.bin --sha256 a18d9c3e5592c8c6f7c59f19c4b30e7fd93b08d515cffb3c4a7b4e0093a71214 --version <ACCEPTED_VERSION>
 ```
 
 预期关键输出：
@@ -198,7 +198,7 @@ Transfer accepted. Verify the device version after reboot.
 
 ## Phase 5：AI 自动连接新热点 `DAIKIN Fallback Hotspot` 并打开配网网页
 
-设备收到 `OK` 后会自动切换至第二应用槽（`0x190000`）并重启运行 **v19.1 双模固件**，随后拉起开放热点 **`DAIKIN Fallback Hotspot`**（无密码）。
+设备收到 `OK` 后会自动切换至第二应用槽（`0x190000`）并重启运行 **v19.2 双模固件**，随后拉起开放热点 **`DAIKIN Fallback Hotspot`**（无密码）。
 
 AI 自动执行以下步骤：
 
@@ -263,7 +263,7 @@ AI 自动执行以下步骤：
 4. 向用户汇报完成，并提醒：
    - 请在刚打开的 **`http://192.168.4.1/`** 页面中选择家庭 2.4GHz Wi-Fi 并输入密码保存；
    - 配网完成后可将电脑切回日常 Wi-Fi；
-   - **PM2.5 自动识别与采样间隔**：v19.1 固件已合并 PM2005 与 PM2105 驱动，会根据 I²C 数据帧自动识别，无需手动区分；在设备网页或 Home Assistant 中可通过 **PM2.5 Sampling Interval** 滑条（0–60 分钟）设置持续测量（0）或定时采样停测（1–60）；
+   - **PM2.5 自动识别、采样间隔与 TVOC 采样**：v19.2 固件已合并 PM2005 与 PM2105 驱动，会根据 I²C 数据帧自动识别，无需手动区分；在设备网页或 Home Assistant 中可通过 **PM2.5 Sampling Interval** 滑条（0–60 分钟）设置持续测量（0）或定时采样停测（1–60）；SGP30 每秒采样用于动态基线补偿，TVOC 正常每 15 秒上报到 Home Assistant；
    - **后续接入**：
      - **Home Assistant**：在「设置 → 设备与服务」中自动发现并添加 ESPHome 设备，或直接访问 `http://<设备IP>/` 进入 Web 后台查看温湿度、CO₂、PM2.5 与 TVOC；
      - **米家 App**：打开米家「添加设备」搜索 **米家智能温湿度计 3 Pro（`MJWSD07MMC`）**；需要清除设备端米家绑定时，可在设备 Web 后台点击 **Mi Home Re-pair** 按钮；
@@ -271,13 +271,14 @@ AI 自动执行以下步骤：
 
 ---
 
-## 附录 A：本仓库全部可选 OTA 固件清单
+## 附录 A：本仓库全部可选 G2 OTA 固件清单
 
-以下 **11 个固件**均位于 `firmware/ota/` 且已核验符合原厂 OTA 格式要求（ESP32 `0xE9` 原生应用镜像、≤ 1.5 MiB）。如用户明确指定换刷其他版本（例如带甲醛模块的纯 ESPHome 版本），AI 可直接替换为下表对应的文件名与 SHA-256（Raw 下载前缀：`https://raw.githubusercontent.com/casatift/daikin-air-sensor/main/`）：
+以下 **12 个 G2 固件**均位于 `firmware/ota/` 且已核验符合原厂 OTA 格式要求（ESP32 `0xE9` 原生应用镜像、≤ 1.5 MiB）。如用户明确指定换刷其他版本（例如带甲醛模块的纯 ESPHome 版本），AI 可直接替换为下表对应的文件名与 SHA-256（Raw 下载前缀：`https://raw.githubusercontent.com/casatift/daikin-air-sensor/main/`；**注意：`firmware/ota/daikin-g3-t3pro-v2.ota.bin` 为三代彩屏版专用，严禁刷入二代**）：
 
 | 固件路径 | 大小 | 说明 | SHA-256 |
 | --- | --- | --- | --- |
-| **`firmware/ota/daikin-air-t3pro-v19.1-en.ota.bin`** | 1,249,344 字节 (1.191 MiB) | **【默认】BRY88AB151K，v19.1 ESPHome + 米家 3 Pro 双模固件（自动识别 PM2005/PM2105，可调 PM2.5 采样间隔，英文界面，无甲醛）** | `26bf74c404923b66988677bc7eaa0356f32fc5939b1abe57c78e1bb3c1435405` |
+| **`firmware/ota/daikin-air-t3pro-v19.2-en.ota.bin`** | 1,249,344 字节 (1.191 MiB) | **【默认】BRY88AB151K，v19.2 ESPHome + 米家 3 Pro 双模固件（自动识别 PM2005/PM2105，可调 PM2.5 采样间隔，SGP30 1 秒采样，英文界面，无甲醛）** | `a18d9c3e5592c8c6f7c59f19c4b30e7fd93b08d515cffb3c4a7b4e0093a71214` |
+| `firmware/ota/daikin-air-t3pro-v19.1-en.ota.bin` | 1,249,344 字节 (1.191 MiB) | BRY88AB151K，历史版本 v19.1 双模固件（自动识别 PM2005/PM2105，可调 PM2.5 采样间隔，英文界面，无甲醛） | `26bf74c404923b66988677bc7eaa0356f32fc5939b1abe57c78e1bb3c1435405` |
 | `firmware/ota/daikin-air-t3pro-v18.ota.bin` | 1,248,176 字节 (1.190 MiB) | BRY88AB151K，历史版本 v18 双模固件（自动识别 PM2005/PM2105，无甲醛） | `3ce79a37b3126b9f659ffdd74e8dbbe4a65d2acb415f300058834d021c91780c` |
 | `firmware/ota/daikin-air-t3pro-PM2105-v15.ota.bin` | 1,248,000 字节 (1.190 MiB) | BRY88AB151K，旧版 V15 双模固件（仅 PM2105，无甲醛） | `05b4ec5f8d324d2215c41ca3f790e551d02577053995b068f79dcd5902d4a8c1` |
 | `firmware/ota/daikin-air-t3pro-PM2005-v15.ota.bin` | 1,248,000 字节 (1.190 MiB) | BRY88AB151K，旧版 V15 双模固件（仅 PM2005，无甲醛） | `1d80b7d348e875470b6df1164880c72090d7284f1703fd64268437e072e68d50` |
@@ -310,6 +311,6 @@ AI 自动执行以下步骤：
 ## 参考与致谢
 
 - 原厂免拆 OTA 原理、按键手势与 `daikin_stock_ota.py` 发送器：[IoTCloud Community · 大金 BRY88AB151K 原厂 OTA 安装](https://phicomm-io.github.io/guides/daikin-stock-ota.html)
-- v19.1 双模固件源码与编译说明：[miot-t3pro/esphome/README.md](miot-t3pro/esphome/README.md)
+- v19.2 双模固件源码与编译说明：[miot-t3pro/esphome/README.md](miot-t3pro/esphome/README.md)
 - 上游项目：[louliangsheng/daikin-air-sensor](https://github.com/louliangsheng/daikin-air-sensor)
 - 本仓库固件说明：[firmware/ota/README.md](firmware/ota/README.md) · [miot-t3pro/README.md](miot-t3pro/README.md)
