@@ -6,8 +6,8 @@
 
 [下载 v19.2 OTA 固件](../../firmware/ota/daikin-air-t3pro-v19.2-en.ota.bin)。
 
-- 设备已经运行 ESPHome 时，打开设备网页，通过 OTA Update 上传。
-- 设备仍在运行大金原厂固件时，可参阅[大金原厂无线 OTA 指南](https://phicomm-io.github.io/guides/daikin-stock-ota.html)。v19.2 已通过 ESP32 镜像校验，实机刷写待验证。
+- 设备已经运行 ESPHome 且网页可访问时，通过 **OTA Update** 上传。已有一台设备在串口刷入 Factory 镜像后，通过网页 OTA 成功启动 v19.2。[实机反馈](https://github.com/louliangsheng/daikin-air-sensor/issues/26)
+- 设备仍在运行大金原厂固件时，暂停将 v19.1 或 v19.2 用作默认免拆首刷。已知一台 BRY88AB151K 在原厂引导环境中运行这两版会循环复位。[原厂 OTA 适用范围与串口恢复](../../README-STOCK-OTA.md)
 
 升级后在米家 App 的「添加设备」搜索米家智能温湿度计 3 Pro。需要清除设备端米家绑定时，在设备网页使用 **Mi Home Re-pair** 按钮。
 
@@ -32,6 +32,6 @@ SGP30 每秒采样一次，用于传感器内部的动态基线补偿。TVOC 的
 esphome compile daikin-air-sensor.yaml
 ```
 
-编译生成的 `firmware.ota.bin` 是网页 OTA 和原厂无线 OTA 使用的应用镜像。
+编译生成的 `firmware.ota.bin` 是 ESPHome 网页 OTA 使用的应用镜像。用于原厂无线首刷时，须在目标设备的原厂引导环境中验证启动。
 
 发布镜像大小为 1,249,344 字节，SHA-256 为 `a18d9c3e5592c8c6f7c59f19c4b30e7fd93b08d515cffb3c4a7b4e0093a71214`。

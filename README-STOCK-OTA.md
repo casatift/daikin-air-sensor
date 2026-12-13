@@ -1,18 +1,23 @@
-# 大金空气传感器免拆无线刷机手册（AI 自动执行版 · 默认 v19.2 双模固件）
+# 大金 BRY88AB151K 原厂免拆 OTA · 兼容性与恢复
 
-> **给用户的使用方式**：直接把本页链接发给具备终端/命令行能力的 AI（如 Antigravity、Codex、Claude Code、Cursor 等）并说“按这个文档帮我刷机”。AI 会自动准备 **v19.2 双模融合固件**（已合并 PM2005/PM2105 自动识别，支持可调 PM2.5 采样间隔、SGP30 1 秒采样基线补偿与英文界面）并让你确认型号及戳背面 `RESET`；你按完后回复 **「准备好了」**，AI 就会自动切换电脑 Wi-Fi 连接大金热点完成刷机，并在刷机重启后自动连上新热点、打开配置网页供你配置 Wi-Fi。
+## 刷机前先确认适用范围
+
+- **已运行 ESPHome、设备网页可访问**。未装甲醛模块的 BRY88AB151K 可通过设备网页的 **OTA Update** 上传 v19.2。已有一台设备在串口刷入 Factory 镜像后，通过网页 OTA 成功启动 v19.2 的记录。[v19.2 固件说明](miot-t3pro/esphome/README.md)
+- **仍运行大金原厂固件**。v19.1 和 v19.2 暂停作为免拆首刷的默认选项。已知一台未装甲醛模块的 BRY88AB151K（ESP32-D0WDQ6 rev 1.0、4 MB Flash，二级引导 `ESP-IDF v3.3-beta3-187-g97e7c14f4-dirty`）在原厂引导环境下运行这两个版本都会循环复位。其他原厂版本仍需逐一实测，请先保留现有固件。下方原厂传输流程供复现参考。[上游 Issue #26](https://github.com/louliangsheng/daikin-air-sensor/issues/26)
+
+该案例中，v19.1 原厂 OTA 返回 `OK`，从 `ota_1` 读回的镜像逐字节一致。随后将 v19.2 通过串口写入同一槽，也在引导程序加载 `0x190000` 后发生 `RTCWDT_RTC_RESET`。串口恢复同时更换了二级引导和分区表，具体触发条件仍待定位。已遇到无热点或循环复位的设备可直接查看[串口恢复](#串口恢复)。
 
 ---
 
-## 给 AI 代理的执行指令（Agent Playbook）
+## 原厂 OTA 传输流程（实验参考）
 
-当你（AI）收到用户发来的本页面链接并要求协助刷机时，**严格按以下 6 个阶段（Phase 0 → Phase 5）顺序执行**，不要跳过校验，不要在用户确认戳完 `RESET` 前断开电脑当前网络。
+先按上方适用范围判断设备状态。已装 ESPHome 的设备走网页 OTA。对原厂设备，仅在用户明确要求复现时执行以下 Phase 0 至 Phase 5。切换电脑 Wi-Fi 前，先完成校验并确认设备已进入原厂 OTA。
 
-### 默认目标配置（除非用户明确指定其他固件）
+### v19.2 实验镜像与连接参数
 
-| 项目 | 默认值 |
+| 项目 | 参数 |
 | --- | --- |
-| 默认固件 | `firmware/ota/daikin-air-t3pro-v19.2-en.ota.bin`（**BRY88AB151K · v19.2 ESPHome + 米家温湿度计 3 Pro 双模固件**，已合并 **PM2005 / PM2105 自动识别**，支持可调 **PM2.5 Sampling Interval** 采样间隔、SGP30 1 秒采样基线补偿与英文界面，适用于无甲醛模块版本） |
+| 示例固件 | `firmware/ota/daikin-air-t3pro-v19.2-en.ota.bin`（BRY88AB151K 无甲醛模块版，原厂环境有已知启动失败案例） |
 | 固件直链 | `https://raw.githubusercontent.com/casatift/daikin-air-sensor/main/firmware/ota/daikin-air-t3pro-v19.2-en.ota.bin` |
 | 固件大小 | `1,249,344` 字节（1.191 MiB，满足原厂单槽 ≤ 1,572,864 字节限制） |
 | 固件 SHA-256 | `a18d9c3e5592c8c6f7c59f19c4b30e7fd93b08d515cffb3c4a7b4e0093a71214` |
@@ -20,10 +25,10 @@
 | 原厂 OTA 热点 | `daikin!` 开头（密码 `12345678`，网关与 OTA 服务 `192.168.4.1:8555`） |
 | 刷机后新热点 | `DAIKIN Fallback Hotspot`（无密码开放热点，配网页面 `http://192.168.4.1/`） |
 
-### 强制安全护栏（AI 必须遵守）
+### 开始前的检查
 
-1. **必须先让用户确认型号与当前固件状态**：在切 Wi-Fi 或刷机前，必须由用户明确确认设备型号为 **`BRY88AB151K`**（机身右上带甲醛扩展侧盖，不含甲醛扩展侧盖的 `BRY88AA151K` 不适用本默认固件）且当前运行的是**大金原厂固件**；若不是 `BRY88AB151K` 或已刷过第三方/ESPHome 固件，**严禁继续原厂 OTA 流程**（已刷 ESPHome 的设备请直接通过设备 Web 后台 OTA Update 升级）。
-2. **严禁刷入 `firmware/daikin-air-sensor-factory.bin`**：它是合并 factory 镜像，不是原生 ESP32 应用镜像；只能刷入 `firmware/ota/` 中的应用镜像（`0xE9` 文件头，≤ 1.5 MiB）。
+1. 确认设备为未装甲醛模块的 **`BRY88AB151K`** 且正在运行大金原厂固件。已运行 ESPHome 的设备使用网页 OTA。
+2. 原厂 OTA 使用 `firmware/ota/` 中的应用镜像（`0xE9` 文件头，大小 ≤ 1.5 MiB）。合并镜像 `firmware/daikin-air-sensor-factory.bin` 用于下文的串口恢复。
 3. **先联网下文件、再切热点**：必须先在电脑联网状态下完成脚本与固件下载及 `--check-only` 校验，再引导用户操作设备并切换 Wi-Fi。
 4. **不要删除用户原有的任何 Wi-Fi 配置**：添加临时 Wi-Fi Profile 时设置手动连接（`connectionMode=manual`），不改动用户常用网络。
 5. **不要写死原厂版本标签**：上传前必须先执行 `--probe-versions` 探测高于当前原厂版本的首个接受标签。
@@ -36,7 +41,7 @@
 AI 自动完成以下动作（无需询问用户，除非缺少 Python 3 或下载失败）：
 
 1. 识别本机操作系统（Windows / macOS / Linux）、Python 3 命令（Windows 优先 `py -3`，其次 `python`；macOS/Linux 用 `python3`）及无线网卡状态（记录当前已连接的日常 Wi-Fi 名称，便于全部完成后提示用户切回）。
-2. 建立工作目录（如 `./daikin-ota-work/`，若当前目录已是本仓库则可直接复用 `firmware/ota/daikin-air-t3pro-v19.2-en.ota.bin`），下载配套发送器与默认 v19.2 固件：
+2. 建立工作目录（如 `./daikin-ota-work/`，若当前目录已是本仓库则可直接复用 `firmware/ota/daikin-air-t3pro-v19.2-en.ota.bin`），下载配套发送器与实验用 v19.2 固件。
 
    **Windows PowerShell：**
    ```powershell
@@ -72,10 +77,10 @@ AI 自动完成以下动作（无需询问用户，除非缺少 Python 3 或下�
 
 AI 向用户发送简洁清晰的确认与操作提示，然后**停止工具调用，等待用户明确确认并回复「准备好了」**（若用户反馈不是 `BRY88AB151K` 或当前不是原厂固件，AI 必须立即停止本流程并给出对应指引）：
 
-> 固件（**v19.2 双模版，自动识别 PM2005/PM2105，可调 PM2.5 采样间隔，SGP30 1 秒采样基线补偿**）和发送脚本已下载并校验通过。开始前请先确认以下两项条件，再操作设备：
-> 1. **确认设备型号为 `BRY88AB151K`**：机身右上带甲醛扩展侧盖（不带甲醛侧盖的 `BRY88AA151K` 请勿使用本默认固件）。
-> 2. **确认当前为大金原厂固件**：设备正常通电且运行原厂程序（如果已刷过 ESPHome，请直接进设备网页用 OTA Update 升级，无需走本流程）。
-> 3. 确认以上两项无误后，用细针/卡针轻按设备背面的 **`RESET` 小孔**，连续执行 **3 次长按**：
+> 实验用 v19.2 固件和发送脚本已下载并校验通过。已有原厂 OTA 返回 `OK` 后需要拆机串口恢复的案例。复现前请确认设备条件。
+> 1. **确认设备型号为 `BRY88AB151K` 且未安装甲醛模块**。该型号右上有甲醛扩展侧盖。
+> 2. **确认当前为大金原厂固件**。设备须正常通电运行原厂程序。已刷 ESPHome 的设备通过网页 OTA Update 升级。
+> 3. 确认以上两项无误后，用细针或卡针按设备背面的 **`RESET` 小孔**，连续执行 **3 次长按**。
 >    - **按住约 3 秒 → 松开约 0.5 秒**
 >    - **再按住约 3 秒 → 松开约 0.5 秒**
 >    - **再按住约 3 秒 → 松开**
@@ -168,7 +173,7 @@ python3 ./daikin-ota-work/daikin_stock_ota.py --probe-versions SV.02.00.01.16 SV
 
 ---
 
-## Phase 4：AI 自动刷入默认固件（v19.2 双模版）
+## Phase 4：上传实验镜像（v19.2 双模版）
 
 将 `<ACCEPTED_VERSION>` 替换为 Phase 3 探测到的**首个接受标签**，执行上传：
 
@@ -191,19 +196,19 @@ Final response: b'OK'
 Transfer accepted. Verify the device version after reboot.
 ```
 
-- 只有看到 `Final response: b'OK'` 才算写入成功，随即进入 **Phase 5**。
+- 收到 `Final response: b'OK'` 表示原厂 OTA 服务接受了上传。进入 **Phase 5** 核实设备是否启动。
 - 若出现 `NG`、ACK 异常或连接中断，**立即停止**，将完整终端日志回报给用户，提醒用户保持设备通电观察。
 
 ---
 
-## Phase 5：AI 自动连接新热点 `DAIKIN Fallback Hotspot` 并打开配网网页
+## Phase 5：验证设备启动
 
-设备收到 `OK` 后会自动切换至第二应用槽（`0x190000`）并重启运行 **v19.2 双模固件**，随后拉起开放热点 **`DAIKIN Fallback Hotspot`**（无密码）。
+设备接受上传后会尝试从刚写入的应用槽重启。启动后，ESPHome 可在未连上已配置 Wi-Fi 时提供开放热点 **`DAIKIN Fallback Hotspot`**。
 
 AI 自动执行以下步骤：
 
-1. 等待约 **15 秒**让设备完成重启，然后轮询扫描 Wi-Fi（每 5 秒一次，最多等待 60 秒）直到发现 **`DAIKIN Fallback Hotspot`**。
-2. 自动连接开放热点 **`DAIKIN Fallback Hotspot`**：
+1. 等待设备重启并扫描 **`DAIKIN Fallback Hotspot`**。ESPHome 默认可能等 90 秒才启用备用热点，建议观察约 2 分钟。若无热点，检查路由器或 Home Assistant 是否已有设备上线，项目版本为 `T3PRO-v19.2-en` 即可确认启动。若热点、局域网设备均不可用，或串口已确认循环复位，停止无线重试并转到[串口恢复](#串口恢复)。
+2. 扫到 **`DAIKIN Fallback Hotspot`** 后连接该开放热点。
 
    **Windows PowerShell（`user=all` 开放网络 Profile）：**
    ```powershell
@@ -260,7 +265,7 @@ AI 自动执行以下步骤：
    xdg-open "http://192.168.4.1/"
    ```
 
-4. 向用户汇报完成，并提醒：
+4. 配网页面打开后告知用户设备已启动。配置 Wi-Fi 后，可在 ESPHome 设备信息中核对项目版本为 `T3PRO-v19.2-en`。
    - 请在刚打开的 **`http://192.168.4.1/`** 页面中选择家庭 2.4GHz Wi-Fi 并输入密码保存；
    - 配网完成后可将电脑切回日常 Wi-Fi；
    - **PM2.5 自动识别、采样间隔与 TVOC 采样**：v19.2 固件已合并 PM2005 与 PM2105 驱动，会根据 I²C 数据帧自动识别，无需手动区分；在设备网页或 Home Assistant 中可通过 **PM2.5 Sampling Interval** 滑条（0–60 分钟）设置持续测量（0）或定时采样停测（1–60）；SGP30 每秒采样用于动态基线补偿，TVOC 正常每 15 秒上报到 Home Assistant；
@@ -273,11 +278,11 @@ AI 自动执行以下步骤：
 
 ## 附录 A：本仓库全部可选 G2 OTA 固件清单
 
-以下 **12 个 G2 固件**均位于 `firmware/ota/` 且已核验符合原厂 OTA 格式要求（ESP32 `0xE9` 原生应用镜像、≤ 1.5 MiB）。如用户明确指定换刷其他版本（例如带甲醛模块的纯 ESPHome 版本），AI 可直接替换为下表对应的文件名与 SHA-256（Raw 下载前缀：`https://raw.githubusercontent.com/casatift/daikin-air-sensor/main/`；**注意：`firmware/ota/daikin-g3-t3pro-v2.ota.bin` 为三代彩屏版专用，严禁刷入二代**）：
+以下 **12 个 G2 固件**均位于 `firmware/ota/`。表中记录应用镜像的大小、硬件型号和 SHA-256。原厂启动兼容性须在相同的二级引导和分区环境中验证。三代彩屏版使用自己的 G3 镜像。[G3 固件说明](daikin-g3/README.md)
 
 | 固件路径 | 大小 | 说明 | SHA-256 |
 | --- | --- | --- | --- |
-| **`firmware/ota/daikin-air-t3pro-v19.2-en.ota.bin`** | 1,249,344 字节 (1.191 MiB) | **【默认】BRY88AB151K，v19.2 ESPHome + 米家 3 Pro 双模固件（自动识别 PM2005/PM2105，可调 PM2.5 采样间隔，SGP30 1 秒采样，英文界面，无甲醛）** | `a18d9c3e5592c8c6f7c59f19c4b30e7fd93b08d515cffb3c4a7b4e0093a71214` |
+| `firmware/ota/daikin-air-t3pro-v19.2-en.ota.bin` | 1,249,344 字节 (1.191 MiB) | BRY88AB151K，v19.2 ESPHome + 米家 3 Pro 双模固件（自动识别 PM2005/PM2105，可调 PM2.5 采样间隔，SGP30 1 秒采样，英文界面，无甲醛） | `a18d9c3e5592c8c6f7c59f19c4b30e7fd93b08d515cffb3c4a7b4e0093a71214` |
 | `firmware/ota/daikin-air-t3pro-v19.1-en.ota.bin` | 1,249,344 字节 (1.191 MiB) | BRY88AB151K，历史版本 v19.1 双模固件（自动识别 PM2005/PM2105，可调 PM2.5 采样间隔，英文界面，无甲醛） | `26bf74c404923b66988677bc7eaa0356f32fc5939b1abe57c78e1bb3c1435405` |
 | `firmware/ota/daikin-air-t3pro-v18.ota.bin` | 1,248,176 字节 (1.190 MiB) | BRY88AB151K，历史版本 v18 双模固件（自动识别 PM2005/PM2105，无甲醛） | `3ce79a37b3126b9f659ffdd74e8dbbe4a65d2acb415f300058834d021c91780c` |
 | `firmware/ota/daikin-air-t3pro-PM2105-v15.ota.bin` | 1,248,000 字节 (1.190 MiB) | BRY88AB151K，旧版 V15 双模固件（仅 PM2105，无甲醛） | `05b4ec5f8d324d2215c41ca3f790e551d02577053995b068f79dcd5902d4a8c1` |
@@ -290,7 +295,7 @@ AI 自动执行以下步骤：
 | `firmware/ota/daikin-bry88ab151k-original-ch2o-2005.bin` | 983,792 字节 (0.938 MiB) | BRY88AB151K，纯 ESPHome，PM2005 + 原装甲醛模块 BRY88HA111 | `84110209ce14e68df41c42c00af57fd641d3caeb5d0e11016811759d2e97a2d3` |
 | `firmware/ota/daikin-bry88aa151k.bin` | 982,576 字节 (0.937 MiB) | BRY88AA151K，纯 ESPHome（仅当设备支持相同原厂 OTA 时可用） | `5bbfd5aca1c45c1551befe8ce9456f29a6666f26c6873f61e513915ec0ff0000` |
 
-> 说明：本流程保留原厂 bootloader 与分区表（每槽上限 **1,572,864 字节 / 1.5 MiB**），未来自行编译 ESPHome 固件同样须导出 `*.ota.bin` 且 ≤ 1.5 MiB。
+原厂 OTA 保留原厂引导程序和分区表。报告机的应用槽上限为 **1,572,864 字节（1.5 MiB）**。自行编译时应核对目标设备的应用槽大小，并使用同一引导程序和分区表验证启动。
 
 ---
 
@@ -303,14 +308,35 @@ AI 自动执行以下步骤：
 | 已连上 `daikin!` 但 `8555` 超时/拒连 | 检查电脑是否自动切回其他 Wi-Fi、网关是否为 `192.168.4.1`；有串口条件时确认日志出现 `Start OTA Task Suceess, mode 0` 与 `app_ota_server_create success`。 |
 | 握手返回 `No` | 通过 `--probe-versions` 向更高版本段探测（如 `.33`～`.64`），同时核对 SHA-256。 |
 | 传输中断、ACK 异常或最终 `NG` | 保存终端输出，**保持设备供电**观察状态，勿反复断电重试。 |
-| 刷机返回 `OK` 但 60 秒后仍未看到 `DAIKIN Fallback Hotspot` | 检查无线网卡是否刷新扫描，或手动在系统 Wi-Fi 列表查看；若设备此前已保存过 Wi-Fi 配置可能直接连入了路由器。 |
-| 无法启动 | 停止无线尝试，按 [README.md](README.md#编译以及烧录) 拆机短接 `GPIO0-GND` 进入串口 BOOT 模式刷写 `firmware/daikin-air-sensor-factory.bin` 或恢复自己的 4MB Flash 备份。 |
+| 刷机返回 `OK`，约 2 分钟后仍无热点 | 刷新 Wi-Fi 列表，并检查路由器或 Home Assistant 是否有设备上线。热点和局域网都找不到时，转到[串口恢复](#串口恢复)。 |
+| 串口反复出现 `RTCWDT_RTC_RESET` | 保存从上电到两轮复位的串口日志，停止无线尝试，转到[串口恢复](#串口恢复)。 |
+
+## 串口恢复
+
+以下步骤适用于上述 **BRY88AB151K、4 MB Flash** 案例。准备 3.3 V 逻辑电平的 USB-TTL，按主板接线图连接 TX/RX/GND，并在上电时短接 GPIO0 与 GND 进入下载模式。[拆机接线图](README.md#编译以及烧录)
+
+1. 写入前保存本机完整 Flash。用 esptool 5 运行下列命令，将 `PORT` 换成实际串口（例如 `COM5`）。可再读一份并比较两份 SHA-256。完整备份可能含配网信息，请保存在本地。
+
+   ```sh
+   python -m esptool --chip esp32 --port PORT read-flash 0x0 0x400000 daikin-before-recovery.bin
+   ```
+
+2. 恢复到 ESPHome 时，将仓库的合并 Factory 镜像通过串口写到 **`0x0`**。它会覆盖引导程序和分区表。若要恢复原厂状态，可改用**这台设备升级前**保存的完整原厂 Flash 备份，写入地址同为 `0x0`。[下载 Factory 镜像](firmware/daikin-air-sensor-factory.bin)
+
+   ```sh
+   python -m esptool --chip esp32 --port PORT write-flash 0x0 firmware/daikin-air-sensor-factory.bin
+   ```
+
+3. 写入校验通过后，解除 GPIO0 短接并重新上电。确认出现 `DAIKIN Fallback Hotspot` 且能打开 ESPHome 网页，再通过网页的 **OTA Update** 上传 v19.2 应用镜像。重启后确认网页或 ESPHome API 恢复，并核对项目版本 `T3PRO-v19.2-en`。这条路径已在报告机验证。[下载 v19.2 应用镜像](firmware/ota/daikin-air-t3pro-v19.2-en.ota.bin)
+
+如需继续定位原厂兼容性，可在 Issue 中提供脱敏串口日志、二级引导版本、分区表或起始偏移，以及 OTA 文件 SHA-256。日志请保留从上电到两轮复位的完整输出。[上游 Issue #26](https://github.com/louliangsheng/daikin-air-sensor/issues/26)
 
 ---
 
 ## 参考与致谢
 
 - 原厂免拆 OTA 原理、按键手势与 `daikin_stock_ota.py` 发送器：[IoTCloud Community · 大金 BRY88AB151K 原厂 OTA 安装](https://phicomm-io.github.io/guides/daikin-stock-ota.html)
+- OTA 测试时沿用设备现有的二级引导程序。[Espressif 引导兼容性说明](https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32/api-guides/bootloader.html#bootloader-compatibility)
 - v19.2 双模固件源码与编译说明：[miot-t3pro/esphome/README.md](miot-t3pro/esphome/README.md)
 - 上游项目：[louliangsheng/daikin-air-sensor](https://github.com/louliangsheng/daikin-air-sensor)
 - 本仓库固件说明：[firmware/ota/README.md](firmware/ota/README.md) · [miot-t3pro/README.md](miot-t3pro/README.md)
