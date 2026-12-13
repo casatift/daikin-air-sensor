@@ -29,7 +29,7 @@
 ### 开始前的检查
 
 1. 确认设备为未装甲醛模块的 **`BRY88AB151K`** 且正在运行大金原厂固件。已运行 ESPHome 的设备使用网页 OTA。
-2. 原厂 OTA 使用 `firmware/ota/` 中的应用镜像（`0xE9` 文件头，大小 ≤ 1.5 MiB）。合并镜像 `firmware/daikin-air-sensor-factory.bin` 用于下文的串口恢复。
+2. 原厂 OTA 使用 `firmware/ota/` 中的应用镜像（`0xE9` 文件头，大小 ≤ 1.5 MiB）。合并镜像 `firmware/daikin-air-t3pro-v19.2-en.factory.bin`（或旧版 `firmware/daikin-air-sensor-factory.bin`）用于下文的串口恢复，切勿用于原厂无线 OTA。
 3. **先联网下文件、再切热点**：必须先在电脑联网状态下完成脚本与固件下载及 `--check-only` 校验，再引导用户操作设备并切换 Wi-Fi。
 4. **不要删除用户原有的任何 Wi-Fi 配置**：添加临时 Wi-Fi Profile 时设置手动连接（`connectionMode=manual`），不改动用户常用网络。
 5. **不要写死原厂版本标签**：上传前必须先执行 `--probe-versions` 探测高于当前原厂版本的首个接受标签。
@@ -323,13 +323,15 @@ AI 自动执行以下步骤：
    python -m esptool --chip esp32 --port PORT read-flash 0x0 0x400000 daikin-before-recovery.bin
    ```
 
-2. 恢复到 ESPHome 时，将仓库的合并 Factory 镜像通过串口写到 **`0x0`**。它会覆盖引导程序和分区表。若要恢复原厂状态，可改用**这台设备升级前**保存的完整原厂 Flash 备份，写入地址同为 `0x0`。[下载 Factory 镜像](firmware/daikin-air-sensor-factory.bin)
+2. 恢复到 **v19.2 双模 ESPHome** 时，推荐直接将仓库的 v19.2 合并 Factory 镜像通过串口写到 **`0x0`**（大小 `1,314,880` 字节，SHA-256 `382de2f30c63277622614e703986a95ad6c6fd33935b4e7a38f0b898accdfafd`，内置 ESP-IDF `v5.5.6` 二级引导、分区表与 v19.2 应用，已实机串口验证，一步到位无需二次网页 OTA）。若要恢复原厂状态，可改用**这台设备升级前**保存的完整原厂 Flash 备份，写入地址同为 `0x0`。[下载 v19.2 Factory 镜像](firmware/daikin-air-t3pro-v19.2-en.factory.bin)
 
    ```sh
-   python -m esptool --chip esp32 --port PORT write-flash 0x0 firmware/daikin-air-sensor-factory.bin
+   python -m esptool --chip esp32 --port PORT write-flash 0x0 firmware/daikin-air-t3pro-v19.2-en.factory.bin
    ```
 
-3. 写入校验通过后，解除 GPIO0 短接并重新上电。确认出现 `DAIKIN Fallback Hotspot` 且能打开 ESPHome 网页，再通过网页的 **OTA Update** 上传 v19.2 应用镜像。重启后确认网页或 ESPHome API 恢复，并核对项目版本 `T3PRO-v19.2-en`。这条路径已在报告机验证。[下载 v19.2 应用镜像](firmware/ota/daikin-air-t3pro-v19.2-en.ota.bin)
+3. 写入校验通过后，解除 GPIO0 短接并重新上电。确认出现 `DAIKIN Fallback Hotspot` 且能打开 `http://192.168.4.1/` 完成配网，重启后核对项目版本为 `T3PRO-v19.2-en` 即可。
+
+   > 注：仓库仍保留旧版合并镜像 [firmware/daikin-air-sensor-factory.bin](firmware/daikin-air-sensor-factory.bin)（ESP-IDF `v4.4.2`），如使用旧版镜像写入 `0x0`，启动后再通过网页 **OTA Update** 上传 [v19.2 应用镜像](firmware/ota/daikin-air-t3pro-v19.2-en.ota.bin) 同样可行。
 
 如需继续定位原厂兼容性，可在 Issue 中提供脱敏串口日志、二级引导版本、分区表或起始偏移，以及 OTA 文件 SHA-256。日志请保留从上电到两轮复位的完整输出。[上游 Issue #26](https://github.com/louliangsheng/daikin-air-sensor/issues/26)
 

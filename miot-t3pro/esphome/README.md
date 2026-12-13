@@ -4,10 +4,11 @@
 
 ## 无线安装
 
-[下载 v19.2 OTA 固件](../../firmware/ota/daikin-air-t3pro-v19.2-en.ota.bin)。
+[下载 v19.2 OTA 固件](../../firmware/ota/daikin-air-t3pro-v19.2-en.ota.bin) · [下载 v19.2 Factory 合并镜像（串口直刷 0x0）](../../firmware/daikin-air-t3pro-v19.2-en.factory.bin)。
 
-- 设备已经运行 ESPHome 且网页可访问时，通过 **OTA Update** 上传。已有一台设备在串口刷入 Factory 镜像后，通过网页 OTA 成功启动 v19.2。[实机反馈](https://github.com/louliangsheng/daikin-air-sensor/issues/26)
-- 设备仍在运行大金原厂固件时，可按 [原厂免拆 OTA 指南](../../README-STOCK-OTA.md) 刷入 v19.2。目前已实测 3 台原厂机免拆首刷正常启动，各平台也有大量用户反馈刷机成功，目前仅 1 人提交 Issue 反馈老版原厂引导（`ESP-IDF v3.3-beta3`）刷后循环复位；如遇重启后无热点，请按文档中的[串口恢复](../../README-STOCK-OTA.md#串口恢复)步骤处理。
+- 设备已经运行 ESPHome 且网页可访问时，通过 **OTA Update** 上传 OTA 固件。
+- 设备仍在运行大金原厂固件时，可按 [原厂免拆 OTA 指南](../../README-STOCK-OTA.md) 刷入 v19.2。目前已实测 3 台原厂机免拆首刷正常启动，各平台也有大量用户反馈刷机成功，目前仅 1 人提交 Issue 反馈老版原厂引导（`ESP-IDF v3.3-beta3`）刷后循环复位；如遇重启后无热点，请按文档中的[串口恢复](../../README-STOCK-OTA.md#串口恢复)步骤直接刷入 Factory 镜像救回。
+- 拆机串口首刷或救砖时，可直接将 `daikin-air-t3pro-v19.2-en.factory.bin` 写入 `0x0`（含 ESP-IDF `v5.5.6` 二级引导与分区表，已实机串口验证，无需先刷旧版再二次 OTA）。
 
 升级后在米家 App 的「添加设备」搜索米家智能温湿度计 3 Pro。需要清除设备端米家绑定时，在设备网页使用 **Mi Home Re-pair** 按钮。
 
@@ -32,6 +33,7 @@ SGP30 每秒采样一次，用于传感器内部的动态基线补偿。TVOC 的
 esphome compile daikin-air-sensor.yaml
 ```
 
-编译生成的 `firmware.ota.bin` 是 ESPHome 网页 OTA 使用的应用镜像。用于原厂无线首刷时，须在目标设备的原厂引导环境中验证启动。
+编译生成的 `firmware.ota.bin` 是 ESPHome 网页 OTA 与原厂无线 OTA 使用的应用镜像；`firmware.factory.bin` 是包含二级引导、分区表与应用的完整串口合并镜像（写入 `0x0`）。
 
-发布镜像大小为 1,249,344 字节，SHA-256 为 `a18d9c3e5592c8c6f7c59f19c4b30e7fd93b08d515cffb3c4a7b4e0093a71214`。
+- **OTA 应用镜像**（`firmware/ota/daikin-air-t3pro-v19.2-en.ota.bin`）：`1,249,344` 字节，SHA-256 `a18d9c3e5592c8c6f7c59f19c4b30e7fd93b08d515cffb3c4a7b4e0093a71214`
+- **Factory 合并镜像**（`firmware/daikin-air-t3pro-v19.2-en.factory.bin`）：`1,314,880` 字节，SHA-256 `382de2f30c63277622614e703986a95ad6c6fd33935b4e7a38f0b898accdfafd`

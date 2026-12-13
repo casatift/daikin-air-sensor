@@ -19,12 +19,12 @@ BRY88AB151K 也可以使用 **ESPHome + 米家 3 Pro** 的 v19.2 固件。同一
 
 如果你的未装甲醛模块版 **BRY88AB151K** 仍运行大金原厂固件，可以直接把 [README-STOCK-OTA.md](README-STOCK-OTA.md) 链接贴给具备终端能力的 AI：AI 会自动下载并校验默认 **v19.2 双模固件**（`daikin-air-t3pro-v19.2-en.ota.bin`），向你确认机型、原厂固件及已知批次风险，引导你戳背面 `RESET` 按钮；你回复“准备好了”后由 AI 自动切 Wi-Fi 连接大金热点刷机，并在重启后自动连上 `DAIKIN Fallback Hotspot` 打开配网网页。
 
-> 注意：目前已实测 3 台原厂机免拆首刷正常启动，各平台也有大量用户反馈刷机成功；目前仅 1 人提交 Issue 反馈老版原厂二级引导（`ESP-IDF v3.3-beta3`）在免拆 OTA 后循环复位。如遇刷完无热点，可按 [README-STOCK-OTA.md#串口恢复](README-STOCK-OTA.md#串口恢复) 使用串口刷入 Factory 镜像救回。已运行 ESPHome 且设备网页可访问的设备，直接通过网页 **OTA Update** 上传 v19.2 即可（[双模固件说明](miot-t3pro/esphome/)）。
+> 注意：目前已实测 3 台原厂机免拆首刷正常启动，各平台也有大量用户反馈刷机成功；目前仅 1 人提交 Issue 反馈老版原厂二级引导（`ESP-IDF v3.3-beta3`）在免拆 OTA 后循环复位。如遇刷完无热点，可按 [README-STOCK-OTA.md#串口恢复](README-STOCK-OTA.md#串口恢复) 直接串口写入 [v19.2 Factory 镜像](firmware/daikin-air-t3pro-v19.2-en.factory.bin) 一步救回。已运行 ESPHome 且设备网页可访问的设备，直接通过网页 **OTA Update** 上传 v19.2 即可（[双模固件说明](miot-t3pro/esphome/)）。
 
 ## 编译以及烧录
 1.按照参考链接[视频教程](https://www.bilibili.com/video/BV1PY4y1y7sE)进行拆解。
 
-2.根据需要将header文件夹中的pm2005.h、pm2105.h、cm1106.h放入ESPHome配置文件夹中，然后根据传感器选择相应的yaml文件编译固件，其中PM2.5传感器银色金属外壳是pm2005，黑色塑料外壳的是pm2105，若没有编译环境，可直接使用firmware文件夹中编译好的factory固件刷写。
+2.根据需要将header文件夹中的pm2005.h、pm2105.h、cm1106.h放入ESPHome配置文件夹中，然后根据传感器选择相应的yaml文件编译固件，其中PM2.5传感器银色金属外壳是pm2005，黑色塑料外壳的是pm2105，若没有编译环境，可直接使用firmware文件夹中编译好的factory固件刷写（无甲醛版 BRY88AB151K 推荐直接刷写 [daikin-air-t3pro-v19.2-en.factory.bin](firmware/daikin-air-t3pro-v19.2-en.factory.bin) 到 `0x0`，一步到位直达 v19.2 双模固件）。
 
 3.将Power&IIC排线插到PCB板上，BRY88AB151K版为短接图片中GPIO0两个针脚（其中一个为GND），短接后上电即可进入BOOT刷写模式，然后将图片中的RXD TXD GND连接到USB转TTL刷机板的TX RX GND上，USB插到电脑上，进入[WEB ESPHome](https://web.esphome.io/) 烧录固件；BRY88AA151K版刷机原理相同，需要短接GPIO0和GND进入BOOT后通过芯片U0 RXTX刷写；进入BOOT后PCB板上的LED灯不亮，若无法烧录可尝试对调RXD TXD针脚或一直短接GPIO0/GND并重新上电。
 
