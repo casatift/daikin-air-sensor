@@ -15,11 +15,11 @@ BRY88AB151K 也可以使用 **ESPHome + 米家 3 Pro** 的 v19.2 固件。同一
 
 大金三代彩屏版（`BRY88BBA15G`）已支持 **ESPHome + 米家 3 Pro 双模**（保留原厂彩屏 MCU 与开放自由 OTA，支持 HA 室外天气/PM2.5 推送、实时调亮度、免打扰与 CO₂/TVOC 校准），并附带 **Windows 本机免拆原厂 OTA 工具**（免 Docker）。详见 [daikin-g3/README.md](daikin-g3/README.md)。
 
-## BRY88AB151K 原厂免拆 OTA 兼容性
+## 无线免拆刷机（原厂 OTA · AI 自动执行版）
 
-仍运行大金原厂固件的 BRY88AB151K 暂停默认通过原厂 OTA 首刷 v19.1 或 v19.2。已有原厂 OTA 返回 `OK` 后循环复位、须串口恢复的案例。无热点时可查看[适用范围和串口恢复步骤](README-STOCK-OTA.md)。
+如果你的未装甲醛模块版 **BRY88AB151K** 仍运行大金原厂固件，可以直接把 [README-STOCK-OTA.md](README-STOCK-OTA.md) 链接贴给具备终端能力的 AI：AI 会自动下载并校验默认 **v19.2 双模固件**（`daikin-air-t3pro-v19.2-en.ota.bin`），向你确认机型、原厂固件及已知批次风险，引导你戳背面 `RESET` 按钮；你回复“准备好了”后由 AI 自动切 Wi-Fi 连接大金热点刷机，并在重启后自动连上 `DAIKIN Fallback Hotspot` 打开配网网页。
 
-已运行 ESPHome 且设备网页可访问的无甲醛模块版 BRY88AB151K，可通过网页 OTA Update 上传 v19.2。[双模固件说明](miot-t3pro/esphome/)
+> 注意：已有两台原厂机免拆首刷 v19.1 / v19.2 正常启动的实测，但上游也有 1 例老版原厂二级引导（`ESP-IDF v3.3-beta3`）在免拆 OTA 后循环复位的案例；如遇刷完无热点，可按 [README-STOCK-OTA.md#串口恢复](README-STOCK-OTA.md#串口恢复) 使用串口刷入 Factory 镜像救回。已运行 ESPHome 且设备网页可访问的设备，直接通过网页 **OTA Update** 上传 v19.2 即可（[双模固件说明](miot-t3pro/esphome/)）。
 
 ## 编译以及烧录
 1.按照参考链接[视频教程](https://www.bilibili.com/video/BV1PY4y1y7sE)进行拆解。
