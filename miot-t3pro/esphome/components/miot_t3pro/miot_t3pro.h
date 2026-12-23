@@ -7,6 +7,7 @@
 #include "miot_device.h"
 #include "miot_beacon.h"
 #include "miot_profiles.h"
+#include "shuse_readings.h"
 
 namespace esphome {
 namespace miot_t3pro {
@@ -17,6 +18,7 @@ class MiotT3Pro : public Component {
   void loop() override;
   float get_setup_priority() const override { return setup_priority::AFTER_BLUETOOTH; }
 
+  void set_shuse_profile() { this->shuse_profile_ = true; }
   void set_report_interval(uint32_t ms) { this->report_interval_ms_ = ms; }
   // 广播轮发间隔，运行时可调。
   void set_adv_min_gap(uint32_t ms) {
@@ -38,12 +40,19 @@ class MiotT3Pro : public Component {
   void set_temperature(float v);
   void set_humidity(float v);
   void set_co2(float v);
+  void set_pm25(float v);
+  void set_tvoc(float v);
   void unbind_live();
 
  protected:
   int build_frame_(uint8_t slot);
   void apply_adv_();
   void push_all_props_(uint32_t now);
+  uint16_t product_id_() const;
+  const char *storage_namespace_() const;
+  void wake_shuse_advertising_();
+  bool shuse_advertising_awake_(uint32_t now) const;
+  static bool get_shuse_reading_(void *user, uint8_t service, uint16_t property, miot_spec_value_t *out);
   int notify_char_(esp32_ble_server::BLECharacteristic *c, const uint8_t *d, size_t len);
 
   static void port_log_(void *user, int level, const char *tag, const char *fmt, ...);
@@ -87,8 +96,10 @@ class MiotT3Pro : public Component {
   uint16_t att_mtu_{23};
   uint32_t last_inbound_ms_{0};
   uint32_t last_adv_ms_{0};
-  // 按属性分槽上报：0=温度 1=湿度 2=CO2 3=电量
-  uint32_t adv_last_ms_[4]{0, 0, 0, 0};
+  uint32_t adv_last_ms_[ShuseReadings::COUNT]{};
+  bool shuse_profile_{false};
+  ShuseReadings shuse_readings_{};
+  std::atomic<uint32_t> shuse_wake_until_{0};
   bool has_humidity_{false};
   bool has_co2_{false};
   uint32_t batt_push_ms_{0};

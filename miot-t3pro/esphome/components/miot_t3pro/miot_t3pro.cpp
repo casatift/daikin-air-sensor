@@ -23,14 +23,36 @@ namespace esphome {
 namespace miot_t3pro {
 
 static const char *const TAG = "miot_t3pro";
-static constexpr uint16_t MIOT_PID = 0x9AB9;
-static const char *const MIOT_NAME = "MJWSD07MMC";
-static const char *const NVS_NS = "t3pro";
+static constexpr uint16_t T3PRO_PRODUCT_ID = 0x9AB9;
+static constexpr uint16_t SHUSE_PRODUCT_ID = 0x6651;
 static const char *const NVS_FCNT_LIMIT = "fcnt_limit";
 static constexpr uint32_t FCNT_BLOCK_SIZE = 256;
 static constexpr uint32_t IDLE_CLOSE_MS = 15000;
 static constexpr uint32_t AUTH_IDLE_CLOSE_MS = 60000;
 static constexpr uint32_t ADV_BATT_MS = 21600000;       // 6 h
+static constexpr uint32_t SHUSE_WAKE_MS = 120000;
+static constexpr uint32_t SHUSE_ACTIVE_SLOT_MS = 600;
+
+void MiotT3Pro::wake_shuse_advertising_() {
+  this->shuse_wake_until_.store(millis() + SHUSE_WAKE_MS, std::memory_order_relaxed);
+}
+
+bool MiotT3Pro::shuse_advertising_awake_(uint32_t now) const {
+  const uint32_t until = this->shuse_wake_until_.load(std::memory_order_relaxed);
+  return this->shuse_profile_ && until != 0 && static_cast<int32_t>(until - now) > 0;
+}
+
+uint16_t MiotT3Pro::product_id_() const {
+  return this->shuse_profile_ ? SHUSE_PRODUCT_ID : T3PRO_PRODUCT_ID;
+}
+
+const char *MiotT3Pro::storage_namespace_() const {
+  return this->shuse_profile_ ? "ss006" : "t3pro";
+}
+
+bool MiotT3Pro::get_shuse_reading_(void *user, uint8_t service, uint16_t property, miot_spec_value_t *out) {
+  return static_cast<MiotT3Pro *>(user)->shuse_readings_.get(service, property, out);
+}
 
 // ---------------------------------------------------------------------------
 void MiotT3Pro::setup() {
@@ -57,14 +79,16 @@ void MiotT3Pro::setup() {
   this->auth_port_.random = &MiotT3Pro::port_random_;
   this->auth_port_.user = this;
 
-  miot_prop_t *tbl = nullptr;
-  size_t cnt = 0;
-  t3pro_init(&this->dev_, &this->port_, &tbl, &cnt);
-  ESP_LOGI(TAG, "MIoT spec table has %u entries (7.1001 / 7.1002 / 8.1029 / 4.1003)", (unsigned) cnt);
+  if (this->shuse_profile_) {
+    miot_device_init(&this->dev_, &this->port_);
+    miot_device_attach(&this->dev_, nullptr, 0, &MiotT3Pro::get_shuse_reading_, nullptr, this);
+  } else {
+    t3pro_init(&this->dev_, &this->port_, nullptr, nullptr);
+  }
 
   miot_port_esp32_crypto_init();
   miot_auth_init(&this->auth_, &this->auth_port_);
-  this->auth_.id.pid = MIOT_PID;
+  this->auth_.id.pid = this->product_id_();
   memcpy(this->auth_.id.mac, this->mac_air_, 6);
   uint32_t t0 = millis();
   miot_auth_prepare(&this->auth_);
@@ -75,18 +99,18 @@ void MiotT3Pro::setup() {
     esp32_ble::global_ble->advertising_add_service_uuid(fe95);
     esp32_ble::global_ble->advertising_set_priority_uuid(fe95);
   }
-  this->adv_idx_ = this->auth_.bound ? 3 : 0;
+  this->adv_idx_ = this->auth_.bound && !this->shuse_profile_ ? 3 : 0;
   this->build_frame_(this->adv_idx_);
   this->apply_adv_();
   this->last_adv_ms_ = millis();
   this->last_props_ms_ = millis();
   this->batt_push_ms_ = millis();
-  for (int i = 0; i < 4; i++)
-    this->adv_last_ms_[i] = millis();
+  for (auto &last : this->adv_last_ms_)
+    last = this->last_adv_ms_;
   this->was_bound_ = this->auth_.bound != 0;
 
-  ESP_LOGI(TAG, "3 Pro identity %s / 0x%04X, spec reporting interval %lu ms, advertising interval %lu ms",
-           MIOT_NAME, MIOT_PID, (unsigned long) this->report_interval_ms_,
+  ESP_LOGI(TAG, "MIoT profile %s / 0x%04X, spec reporting interval %lu ms, advertising interval %lu ms",
+           this->shuse_profile_ ? "SS006" : "MJWSD07MMC", this->product_id_(), (unsigned long) this->report_interval_ms_,
            (unsigned long) this->adv_min_gap_ms_);
 }
 
@@ -111,7 +135,7 @@ void MiotT3Pro::set_characteristics(esp32_ble_server::BLECharacteristic *c10,
 // ---------------------------------------------------------------------------
 int MiotT3Pro::build_frame_(uint8_t slot) {
   miot_beacon_cfg_t cfg{};
-  cfg.pid = MIOT_PID;
+  cfg.pid = this->product_id_();
   memcpy(cfg.mac_air, this->mac_air_, 6);
 
   if (this->auth_.bound == 0) {
@@ -131,19 +155,28 @@ int MiotT3Pro::build_frame_(uint8_t slot) {
 
   uint8_t objs[16];
   size_t n = 0;
-  switch (slot) {
-    case 0:
-      n = miot_beacon_obj_f32(objs, MB_OBJ_TEMP_F32_5C, this->v_temp_);
-      break;
-    case 1:
-      n = miot_beacon_obj_u8(objs, MB_OBJ_HUM_U8_5C, this->v_hum_);
-      break;
-    case 2:
-      n = miot_beacon_obj_u16(objs, MB_OBJ_CO2_U16, this->v_co2_);
-      break;
-    default:
-      n = miot_beacon_obj_u8(objs, MB_OBJ_BATT_U8_50, this->v_batt_);
-      break;
+  if (this->shuse_profile_) {
+    const auto reading = this->shuse_readings_.value(slot);
+    const uint16_t object = 0x4C00 + (reading.piid - 1000);
+    if (reading.type == MIOT_TYPE_U16)
+      n = miot_beacon_obj_u16(objs, object, reading.val.u16);
+    else
+      n = miot_beacon_obj_f32(objs, object, reading.val.f);
+  } else {
+    switch (slot) {
+      case 0:
+        n = miot_beacon_obj_f32(objs, MB_OBJ_TEMP_F32_5C, this->v_temp_);
+        break;
+      case 1:
+        n = miot_beacon_obj_u8(objs, MB_OBJ_HUM_U8_5C, this->v_hum_);
+        break;
+      case 2:
+        n = miot_beacon_obj_u16(objs, MB_OBJ_CO2_U16, this->v_co2_);
+        break;
+      default:
+        n = miot_beacon_obj_u8(objs, MB_OBJ_BATT_U8_50, this->v_batt_);
+        break;
+    }
   }
 
   if (this->next_fcnt_ == this->fcnt_reserved_until_ && !this->reserve_fcnt_()) {
@@ -158,6 +191,8 @@ int MiotT3Pro::build_frame_(uint8_t slot) {
     this->frame_len_ = 0;
     return fl;
   }
+  if (this->shuse_advertising_awake_(millis()))
+    this->frame_[1] |= 0x02;  // Solicited update while readings are changing.
   this->frame_len_ = (uint8_t) fl;
   ESP_LOGD(TAG, "Advertising frame slot=%u length=%u bytes fcnt=%lu", slot, this->frame_len_,
            (unsigned long) counter);
@@ -165,6 +200,8 @@ int MiotT3Pro::build_frame_(uint8_t slot) {
 }
 
 bool MiotT3Pro::adv_slot_valid_(int i) const {
+  if (this->shuse_profile_)
+    return true;
   switch (i) {
     case 0: return !std::isnan(this->v_temp_);
     case 1: return this->has_humidity_;
@@ -176,11 +213,12 @@ bool MiotT3Pro::adv_slot_valid_(int i) const {
 int MiotT3Pro::pick_adv_slot_(uint32_t now) {
   int slot = -1;
   uint32_t oldest = 0;
-  for (int i = 0; i < 4; i++) {
+  const int count = this->shuse_profile_ ? static_cast<int>(ShuseReadings::COUNT) : 4;
+  for (int i = 0; i < count; i++) {
     if (!this->adv_slot_valid_(i))
       continue;
     const uint32_t age = now - this->adv_last_ms_[i];
-    if (i == 3 && age < ADV_BATT_MS)
+    if (!this->shuse_profile_ && i == 3 && age < ADV_BATT_MS)
       continue;
     if (slot < 0 || age > oldest) {
       slot = i;
@@ -207,8 +245,8 @@ void MiotT3Pro::apply_adv_() {
   mfr[m++] = 0x03;
   mfr[m++] = 0x30;
   mfr[m++] = (uint8_t) (this->auth_.bound ? 0x00 : 0x20);
-  mfr[m++] = (uint8_t) (MIOT_PID & 0xFF);
-  mfr[m++] = (uint8_t) (MIOT_PID >> 8);
+  mfr[m++] = (uint8_t) (this->product_id_() & 0xFF);
+  mfr[m++] = (uint8_t) (this->product_id_() >> 8);
   mfr[m++] = this->frame_[4];
   for (int i = 0; i < 6; i++)
     mfr[m++] = this->mac_air_[i];
@@ -247,8 +285,11 @@ void MiotT3Pro::loop() {
   if (this->auth_.bound != this->was_bound_) {
     this->was_bound_ = this->auth_.bound != 0;
     ESP_LOGI(TAG, "*** %s ***", this->was_bound_ ? "Binding succeeded, starting encrypted advertising" : "Binding cleared");
-    if (this->was_bound_)
+    if (this->was_bound_) {
+      if (this->shuse_profile_)
+        this->wake_shuse_advertising_();
       this->adv_idx_ = this->adv_slot_valid_(0) ? 0 : 3;
+    }
     this->build_frame_(this->adv_idx_);
     this->apply_adv_();
   }
@@ -283,7 +324,12 @@ void MiotT3Pro::loop() {
       if (this->build_frame_(0) >= 0)
         this->apply_adv_();
     }
-  } else if (!this->connected_ && now - this->last_adv_ms_ >= this->adv_min_gap_ms_) {
+  } else if (!this->connected_) {
+    const bool awake = this->shuse_advertising_awake_(now);
+    const uint32_t gap = awake ? SHUSE_ACTIVE_SLOT_MS : this->adv_min_gap_ms_;
+    const bool wake_changed = this->shuse_profile_ && awake != ((this->frame_[1] & 0x02) != 0);
+    if (!wake_changed && now - this->last_adv_ms_ < gap)
+      return;
     const int slot = this->pick_adv_slot_(now);
     if (slot < 0)
       return;
@@ -292,7 +338,11 @@ void MiotT3Pro::loop() {
       this->adv_last_ms_[slot] = now;
       this->adv_idx_ = (uint8_t) slot;
       this->apply_adv_();
-      ESP_LOGI(TAG, "Reporting slot=%u fcnt=%lu", slot, (unsigned long) (this->next_fcnt_ - 1));
+      if (this->shuse_profile_) {
+        ESP_LOGD(TAG, "Reporting slot=%u fcnt=%lu", slot, (unsigned long) (this->next_fcnt_ - 1));
+      } else {
+        ESP_LOGI(TAG, "Reporting slot=%u fcnt=%lu", slot, (unsigned long) (this->next_fcnt_ - 1));
+      }
     }
   }
 }
@@ -356,6 +406,8 @@ void MiotT3Pro::on_disconnect(uint16_t conn_id) {
   this->connected_ = false;
   this->conn_id_ = 0xFFFF;
   this->was_logged_in_ = false;
+  if (this->shuse_profile_ && this->auth_.bound)
+    this->wake_shuse_advertising_();
   this->build_frame_(this->adv_idx_);
   this->apply_adv_();
 }
@@ -413,6 +465,13 @@ void MiotT3Pro::gatts_event_handler(esp_gatts_cb_event_t event, esp_gatt_if_t ga
 // 上报
 // ---------------------------------------------------------------------------
 void MiotT3Pro::push_all_props_(uint32_t now) {
+  if (this->shuse_profile_) {
+    for (size_t slot = 0; slot < ShuseReadings::COUNT; slot++) {
+      const auto reading = this->shuse_readings_.value(slot);
+      miot_device_send_props_changed(&this->dev_, &reading, 1);
+    }
+    return;
+  }
   miot_spec_value_t pc[4]{};
   pc[0].siid = 7;
   pc[0].piid = 1001;
@@ -476,6 +535,11 @@ int MiotT3Pro::notify_0019_(void *user, const uint8_t *d, size_t len) {
 // 传感器值
 // ---------------------------------------------------------------------------
 void MiotT3Pro::set_temperature(float v) {
+  if (this->shuse_profile_) {
+    if (this->shuse_readings_.set_temperature(v))
+      this->wake_shuse_advertising_();
+    return;
+  }
   if (std::isnan(v))
     return;
   this->v_temp_ = v;
@@ -483,6 +547,11 @@ void MiotT3Pro::set_temperature(float v) {
 }
 
 void MiotT3Pro::set_humidity(float v) {
+  if (this->shuse_profile_) {
+    if (this->shuse_readings_.set_humidity(v))
+      this->wake_shuse_advertising_();
+    return;
+  }
   if (std::isnan(v))
     return;
   uint8_t h = (uint8_t) (v < 0 ? 0 : (v > 100 ? 100 : v));
@@ -492,6 +561,11 @@ void MiotT3Pro::set_humidity(float v) {
 }
 
 void MiotT3Pro::set_co2(float v) {
+  if (this->shuse_profile_) {
+    if (this->shuse_readings_.set_co2(v))
+      this->wake_shuse_advertising_();
+    return;
+  }
   if (std::isnan(v) || v < 0)
     return;
   uint16_t c = (uint16_t) lroundf(v);
@@ -500,13 +574,23 @@ void MiotT3Pro::set_co2(float v) {
   t3pro_update(this->v_temp_, this->v_hum_, this->v_co2_, this->v_batt_);
 }
 
+void MiotT3Pro::set_pm25(float v) {
+  if (this->shuse_readings_.set_pm25(v))
+    this->wake_shuse_advertising_();
+}
+
+void MiotT3Pro::set_tvoc(float v) {
+  if (this->shuse_readings_.set_tvoc(v))
+    this->wake_shuse_advertising_();
+}
+
 // ---------------------------------------------------------------------------
 // 重新配对 / 持久化
 // ---------------------------------------------------------------------------
 void MiotT3Pro::unbind_live() {
   ESP_LOGW(TAG, "Re-pair requested, clearing binding and resuming discovery");
   nvs_handle_t h;
-  esp_err_t err = nvs_open(NVS_NS, NVS_READWRITE, &h);
+  esp_err_t err = nvs_open(this->storage_namespace_(), NVS_READWRITE, &h);
   if (err == ESP_OK) {
     err = nvs_erase_key(h, "ident");
     if (err == ESP_ERR_NVS_NOT_FOUND)
@@ -523,7 +607,7 @@ void MiotT3Pro::unbind_live() {
     miot_auth_on_disconnect(&this->auth_);
   miot_device_session_reset(&this->dev_);
   memset(&this->auth_.id, 0, sizeof(this->auth_.id));
-  this->auth_.id.pid = MIOT_PID;
+  this->auth_.id.pid = this->product_id_();
   memcpy(this->auth_.id.mac, this->mac_air_, 6);
   this->auth_.bound = 0;
   this->auth_.logged_in = 0;
@@ -539,7 +623,7 @@ void MiotT3Pro::unbind_live() {
 
 bool MiotT3Pro::reserve_fcnt_() {
   nvs_handle_t h;
-  esp_err_t err = nvs_open(NVS_NS, NVS_READWRITE, &h);
+  esp_err_t err = nvs_open(this->storage_namespace_(), NVS_READWRITE, &h);
   if (err != ESP_OK) {
     ESP_LOGE(TAG, "Could not open advertising counter storage (%s)", esp_err_to_name(err));
     return false;
@@ -579,9 +663,9 @@ bool MiotT3Pro::reserve_fcnt_() {
 }
 
 void MiotT3Pro::id_save_(void *user, const miot_auth_identity_t *id) {
-  (void) user;
+  auto *self = static_cast<MiotT3Pro *>(user);
   nvs_handle_t h;
-  if (nvs_open(NVS_NS, NVS_READWRITE, &h) != ESP_OK)
+  if (nvs_open(self->storage_namespace_(), NVS_READWRITE, &h) != ESP_OK)
     return;
   esp_err_t err = nvs_set_blob(h, "ident", id, sizeof(*id));
   if (err == ESP_OK)
@@ -592,9 +676,9 @@ void MiotT3Pro::id_save_(void *user, const miot_auth_identity_t *id) {
 }
 
 bool MiotT3Pro::id_load_(void *user, miot_auth_identity_t *id) {
-  (void) user;
+  auto *self = static_cast<MiotT3Pro *>(user);
   nvs_handle_t h;
-  if (nvs_open(NVS_NS, NVS_READONLY, &h) != ESP_OK)
+  if (nvs_open(self->storage_namespace_(), NVS_READONLY, &h) != ESP_OK)
     return false;
   size_t len = sizeof(*id);
   esp_err_t err = nvs_get_blob(h, "ident", id, &len);

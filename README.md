@@ -11,6 +11,8 @@
 
 BRY88AB151K 也可以使用 **ESPHome + 米家 3 Pro** 的 v19.2 固件。同一份 OTA 文件支持 PM2005 和 PM2105 自动识别，可设置 PM2.5 采样间隔。SGP30 每秒采样，TVOC 正常情况下每 15 秒上报到 Home Assistant。[v19.2 固件和编译说明](miot-t3pro/esphome/)
 
+BRY88AB151K 的 **ESPHome + 树色 SS006** 测试版通过米家显示 PM2.5 换算的 AQI 和 TVOC。Home Assistant 仍显示 PM2.5、TVOC 浓度。[树色测试版和数据说明](miot-t3pro/esphome/README.md#树色-ss006-双模测试版)
+
 ## 大金三代彩屏版（BRY88BBA15G）：ESPHome + 米家 3 Pro 双模固件（v2）
 
 大金三代彩屏版（`BRY88BBA15G`）已支持 **ESPHome + 米家 3 Pro 双模**（保留原厂彩屏 MCU 与开放自由 OTA，支持 HA 室外天气/PM2.5 推送、实时调亮度、免打扰与 CO₂/TVOC 校准），并附带 **Windows 本机免拆原厂 OTA 工具**（免 Docker）。详见 [daikin-g3/README.md](daikin-g3/README.md)。

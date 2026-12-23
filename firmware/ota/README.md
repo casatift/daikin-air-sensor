@@ -12,4 +12,6 @@
 
 BRY88AB151K 的 v19.2 固件自动识别 PM2005 和 PM2105，可通过英文滑条设置 PM2.5 采样间隔。SGP30 每秒采样，TVOC 正常情况下每 15 秒上报到 Home Assistant。[下载 v19.2 OTA 固件](daikin-air-t3pro-v19.2-en.ota.bin) · [刷机和编译说明](../../miot-t3pro/esphome/) · [v19.1](daikin-air-t3pro-v19.1-en.ota.bin) · [v18](daikin-air-t3pro-v18.ota.bin)
 
+BRY88AB151K 的树色 SS006 v1.0.0 双模测试版可通过现有 ESPHome 设备网页 OTA。米家上报字段中，颗粒物使用由 PM2.5 换算的 AQI，TVOC 使用 mg/m³。[下载树色版 OTA 固件](daikin-air-shuse-v1.0.0-en.ota.bin) · [数据与更新频率](../../miot-t3pro/esphome/README.md#树色-ss006-双模测试版)
+
 大金三代彩屏版（BRY88BBA15G）请勿刷入二代固件，请使用专属 v2 双模固件：[下载 G3 v2 OTA 固件](daikin-g3-t3pro-v2.ota.bin) · [G3 免拆刷机与编译说明](../../daikin-g3/README.md)

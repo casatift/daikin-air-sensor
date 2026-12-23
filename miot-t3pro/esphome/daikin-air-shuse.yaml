@@ -1,0 +1,28 @@
+packages:
+  daikin: !include daikin-air-sensor.yaml
+
+esphome:
+  build_path: build/daikin-air-shuse
+  project:
+    version: "SS006-v1.0.0-en"
+
+esp32_ble:
+  name: SS006
+
+miot_t3pro:
+  profile: ss006
+  report_interval: 1s
+
+sensor:
+  - id: !extend pm25_dev
+    pm_2_5:
+      on_value:
+        - lambda: id(miot)->set_pm25(x);
+  - id: !extend tvoc_sgp30
+    tvoc:
+      on_value:
+        - lambda: id(miot)->set_tvoc(x);
+
+number:
+  - id: !extend advmingap
+    initial_value: 5

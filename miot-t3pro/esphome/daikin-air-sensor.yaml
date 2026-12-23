@@ -181,6 +181,7 @@ sensor:
       unit_of_measurement: "µg/m³"
 
   - platform: sgp30
+    id: tvoc_sgp30
     i2c_id: th_bus
     # The SGP30's dynamic baseline compensation requires one measurement per second.
     update_interval: 1s
