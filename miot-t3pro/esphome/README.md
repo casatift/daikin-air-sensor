@@ -1,8 +1,18 @@
-# 大金 BRY88AB151K · ESPHome + 米家 3 Pro v19.2
+# 大金二代 ESPHome + 米家双模固件
+
+## v20.1 通用版
+
+[下载 OTA](https://raw.githubusercontent.com/casatift/daikin-air-sensor/v20.1/firmware/ota/daikin-air-aa-ab-v20.1-en.ota.bin) · [安装、型号切换与读数说明](README-ALL-IN-ONE.md) · [编译入口](daikin-air-all-in-one.yaml)
+
+已运行 ESPHome 的 BRY88AA151K 和未装甲醛模块的 BRY88AB151K 共用一个文件。网页升级后，在 **DAIKIN Mi Home Model (Restart Required)** 选择 3 Pro 或 Shuse SS006，点击 **DAIKIN Restart**。重启后核对 **DAIKIN Active Mi Home Model**，按新型号重新添加到米家。**Board Mode** 用于选择主板，通常保持 Auto。
+
+已在一台 BRY88AB151K 上确认主板自动识别、ESPHome 读数、3 Pro 绑定成功，以及切换后可扫描到 SS006 的待绑定广播。AA 实机、树色完成绑定、两种型号的手机直连读数和网关持续刷新仍待验证。
+
+## 旧版 BRY88AB151K 米家 3 Pro v19.2
 
 适用于未加装甲醛模块的 BRY88AB151K。ESPHome 提供温湿度、CO₂、PM2.5 和 TVOC，米家通过蓝牙将设备识别为米家智能温湿度计 3 Pro。固件会根据 I²C 数据帧自动识别 PM2005 或 PM2105。
 
-## 无线安装
+### v19.2 安装
 
 [下载 v19.2 OTA 固件](../../firmware/ota/daikin-air-t3pro-v19.2-en.ota.bin) · [下载 v19.2 Factory 合并镜像（串口直刷 0x0）](../../firmware/daikin-air-t3pro-v19.2-en.factory.bin)。
 

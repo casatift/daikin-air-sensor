@@ -3,15 +3,27 @@
 
 <img src="https://raw.githubusercontent.com/louliangsheng/daikin-air-sensor/main/image/BRY88AB151K.jpg" width="300">
 
-## 替代固件：米家温湿度计 3 Pro（miot-t3pro）
+## 二代 ESPHome + 米家通用版 v20.1
 
-除了根目录的 ESPHome 方案，还可以把设备伪装成**米家智能温湿度计 3 Pro**，
-用官方原版米家 App 直接添加绑定（无需 Home Assistant），温湿度 / CO₂ 经蓝牙
-网关上云、小爱可语音查询。见 [miot-t3pro/](miot-t3pro/)。
+[下载 v20.1 OTA](https://raw.githubusercontent.com/casatift/daikin-air-sensor/v20.1/firmware/ota/daikin-air-aa-ab-v20.1-en.ota.bin) · [详细使用说明](miot-t3pro/esphome/README-ALL-IN-ONE.md) · [发布页和源码](https://github.com/casatift/daikin-air-sensor/releases/tag/v20.1)
 
-BRY88AB151K 也可以使用 **ESPHome + 米家 3 Pro** 的 v19.2 固件。同一份 OTA 文件支持 PM2005 和 PM2105 自动识别，可设置 PM2.5 采样间隔。SGP30 每秒采样，TVOC 正常情况下每 15 秒上报到 Home Assistant。[v19.2 固件和编译说明](miot-t3pro/esphome/)
+适用于已运行 ESPHome 的 **BRY88AA151K** 和**未装甲醛模块的 BRY88AB151K**。在设备网页的 **OTA Update** 上传一个 `.ota.bin` 即可。固件自动识别 AA / AB 主板和 PM2005 / PM2105，保留温湿度、CO₂、PM2.5、TVOC 及采样间隔设置。原厂免拆首刷 v20.1 尚未验证。三代彩屏请使用[三代专用固件](daikin-g3/README.md)。
 
-BRY88AB151K 的 **ESPHome + 树色 SS006** 测试版通过米家显示 PM2.5 换算的 AQI 和 TVOC。Home Assistant 仍显示 PM2.5、TVOC 浓度。[树色测试版和数据说明](miot-t3pro/esphome/README.md#树色-ss006-双模测试版)
+### 如何切换 3 Pro 和树色
+
+1. 在 ESPHome 设备网页或 Home Assistant 的 **DAIKIN Mi Home Model (Restart Required)** 下拉框中，选 **Shuse SS006** 或 **Mi Temperature & Humidity Monitor 3 Pro**。**Board Mode** 是大金主板设置，保持 **Auto**。
+2. 点击 **DAIKIN Restart**。等设备重新上线，刷新网页，核对 **DAIKIN Active Mi Home Model** 是否显示目标型号。切换无需重新刷机。
+3. 米家中的旧设备不会自动改名。若切换前已绑定，先检查关联的自动化，再在米家移除这台大金的旧型号条目。手机靠近设备、打开蓝牙，进入米家 **＋ → 添加设备**，搜索「树色空气检测仪」或「米家智能温湿度计 3 Pro」。
+4. **Mi Home Re-pair 会清除当前型号的本地绑定。** 仅在需要重新配对且仍有旧绑定时使用。已经处于待绑定状态（`bound=0`）时直接扫描即可。
+
+3 Pro 在米家显示温度、湿度和 CO₂。树色还显示 PM2.5 换算的 AQI 及 TVOC 估算值。树色的甲醛字段固定为 0，不能用于判断甲醛浓度。两种型号一次启用一个。
+
+已在一台 BRY88AB151K 上确认主板自动识别、ESPHome 读数、3 Pro 绑定成功，以及切换后可扫描到 SS006 的待绑定广播。AA 实机、树色完成绑定、两种型号的手机直连读数和网关持续刷新仍待验证。
+
+## 其他二代固件
+
+- [原生米家 3 Pro 方案](miot-t3pro/)适合只用米家、不需要 ESPHome 的机器。
+- [旧版双模固件和编译说明](miot-t3pro/esphome/)保留了 AB 版 v19.2、AA 版 v19.2.1 及树色固定型号版。
 
 ## 大金三代彩屏版（BRY88BBA15G）：ESPHome + 米家 3 Pro 双模固件（v2）
 
@@ -21,9 +33,9 @@ BRY88AB151K 的 **ESPHome + 树色 SS006** 测试版通过米家显示 PM2.5 换
 
 如果你的未装甲醛模块版 **BRY88AB151K** 仍运行大金原厂固件，可以直接把 [README-STOCK-OTA.md](README-STOCK-OTA.md) 链接贴给具备终端能力的 AI：AI 会自动下载并校验默认 **v19.2 双模固件**（`daikin-air-t3pro-v19.2-en.ota.bin`），向你确认机型、原厂固件及已知批次风险，引导你戳背面 `RESET` 按钮；你回复“准备好了”后由 AI 自动切 Wi-Fi 连接大金热点刷机，并在重启后自动连上 `DAIKIN Fallback Hotspot` 打开配网网页。
 
-> 注意：目前已实测 3 台原厂机免拆首刷正常启动，各平台也有大量用户反馈刷机成功；目前仅 1 人提交 Issue 反馈老版原厂二级引导（`ESP-IDF v3.3-beta3`）在免拆 OTA 后循环复位。如遇刷完无热点，可按 [README-STOCK-OTA.md#串口恢复](README-STOCK-OTA.md#串口恢复) 直接串口写入 [v19.2 Factory 镜像](firmware/daikin-air-t3pro-v19.2-en.factory.bin) 一步救回。已运行 ESPHome 且设备网页可访问的设备，直接通过网页 **OTA Update** 上传 v19.2 即可（[双模固件说明](miot-t3pro/esphome/)）。
+> 注意：目前已实测 3 台原厂机免拆首刷正常启动，各平台也有大量用户反馈刷机成功；目前仅 1 人提交 Issue 反馈老版原厂二级引导（`ESP-IDF v3.3-beta3`）在免拆 OTA 后循环复位。如遇刷完无热点，可按 [README-STOCK-OTA.md#串口恢复](README-STOCK-OTA.md#串口恢复) 直接串口写入 [v19.2 Factory 镜像](firmware/daikin-air-t3pro-v19.2-en.factory.bin) 一步救回。已运行 ESPHome 的适用设备可直接通过网页 [升级到 v20.1](miot-t3pro/esphome/README-ALL-IN-ONE.md)。
 
-## 编译以及烧录
+## 旧版 ESPHome 编译与串口烧录
 1.按照参考链接[视频教程](https://www.bilibili.com/video/BV1PY4y1y7sE)进行拆解。
 
 2.根据需要将header文件夹中的pm2005.h、pm2105.h、cm1106.h放入ESPHome配置文件夹中，然后根据传感器选择相应的yaml文件编译固件，其中PM2.5传感器银色金属外壳是pm2005，黑色塑料外壳的是pm2105，若没有编译环境，可直接使用firmware文件夹中编译好的factory固件刷写（无甲醛版 BRY88AB151K 推荐直接刷写 [daikin-air-t3pro-v19.2-en.factory.bin](firmware/daikin-air-t3pro-v19.2-en.factory.bin) 到 `0x0`，一步到位直达 v19.2 双模固件）。

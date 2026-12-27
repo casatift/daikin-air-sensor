@@ -8,6 +8,7 @@
 #include "miot_beacon.h"
 #include "miot_profiles.h"
 #include "shuse_readings.h"
+#include "profile_choice.h"
 
 namespace esphome {
 namespace miot_t3pro {
@@ -19,6 +20,8 @@ class MiotT3Pro : public Component {
   float get_setup_priority() const override { return setup_priority::AFTER_BLUETOOTH; }
 
   void set_shuse_profile() { this->shuse_profile_ = true; }
+  Profile select_boot_profile(size_t saved);
+  bool is_shuse() const { return this->shuse_profile_; }
   void set_report_interval(uint32_t ms) { this->report_interval_ms_ = ms; }
   // 广播轮发间隔，运行时可调。
   void set_adv_min_gap(uint32_t ms) {

@@ -1,0 +1,143 @@
+packages:
+  daikin: !include daikin-air-sensor.yaml
+
+esphome:
+  build_path: build/daikin-universal-t3pro
+  project:
+    name: "DAIKIN.BRY88AA-AB"
+    version: "T3PRO-AA-AB-v20.0-en"
+  on_boot:
+    # Bus, saved board selection and calibration numbers are ready before BLE starts.
+    - priority: 700
+      then:
+        - lambda: |-
+            id(board_auto).detect(id(pm25_bus), id(board_mode).active_index().value_or(0));
+            id(board_auto).configure_numbers(id(temperatureoffset), id(humiditymultiply),
+                id(tvocmultiply), id(tvocmax), id(tvocthreshold));
+            id(board_auto).start(id(temperature), id(humidity), id(sgp_raw), id(tgs_raw));
+            id(board_model).publish_state(id(board_auto).model());
+
+esp32:
+  framework:
+    sdkconfig_options:
+      CONFIG_LWIP_MAX_SOCKETS: "20"
+
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [daikin_board]
+
+daikin_board:
+  id: board_auto
+
+# Choice applies only on restart. Never remap a live button to an I2C pin.
+select:
+  - platform: template
+    id: board_mode
+    name: "${friendly} Board Mode (Restart Required)"
+    entity_category: config
+    setup_priority: 900
+    options: ["Auto", "BRY88AA151K", "BRY88AB151K"]
+    initial_option: "Auto"
+    restore_value: true
+    optimistic: true
+
+text_sensor:
+  - platform: template
+    id: board_model
+    name: "${friendly} Active Board"
+    entity_category: diagnostic
+    update_interval: never
+
+i2c:
+  - id: !remove th_bus
+  - id: !extend pm25_bus
+    frequency: 50kHz
+    scan: false
+
+sensor:
+  - id: !remove tvoc_sgp30
+  - id: !remove temperature_humidity_hdc1080
+  - platform: template
+    name: "${friendly} Temperature Sensor"
+    id: temperature
+    device_class: temperature
+    unit_of_measurement: "°C"
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+    filters:
+      - lambda: return x - id(temperatureoffset).state;
+    on_value:
+      - lambda: id(miot)->set_temperature(x);
+  - platform: template
+    name: "${friendly} Humidity Sensor"
+    id: humidity
+    device_class: humidity
+    unit_of_measurement: "%"
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: never
+    filters:
+      - lambda: return x * id(humiditymultiply).state;
+      - clamp:
+          max_value: 100
+    on_value:
+      - lambda: id(miot)->set_humidity(x);
+  - platform: template
+    id: tvocsensor
+    name: "${friendly} TVOC Sensor"
+    device_class: volatile_organic_compounds
+    unit_of_measurement: "µg/m³"
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: never
+    filters:
+      - lambda: |-
+          if (!std::isfinite(x)) return {};
+          return std::min(x * id(tvocmultiply).state, id(tvocmax).state);
+  - platform: template
+    id: sgp_raw
+    internal: true
+    update_interval: never
+    filters:
+      - throttle: 15s
+    on_value:
+      - lambda: id(tvocsensor).publish_state(x);
+  - platform: template
+    id: tgs_raw
+    internal: true
+    update_interval: never
+    filters:
+      - skip_initial: 12
+      - median:
+      - lambda: |-
+          if (!std::isfinite(x)) return {};
+          static float baseline = x;
+          baseline = std::min(baseline, x);
+          return (x - baseline) * 3000.0f;
+    on_value:
+      - lambda: id(tvocsensor).publish_state(x);
+
+switch:
+  - id: !remove co2led
+  - platform: template
+    id: co2led
+    internal: true
+    optimistic: true
+    turn_on_action:
+      - lambda: id(board_auto).set_led(true);
+    turn_off_action:
+      - lambda: id(board_auto).set_led(false);
+
+binary_sensor:
+  - id: !remove RESET
+  - platform: template
+    id: RESET
+    internal: true
+    lambda: return id(board_auto).button_pressed();
+    filters:
+      - delayed_on: 7s
+    on_press:
+      - lambda: id(miot)->unbind_live();

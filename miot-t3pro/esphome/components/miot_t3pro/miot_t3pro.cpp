@@ -50,6 +50,26 @@ const char *MiotT3Pro::storage_namespace_() const {
   return this->shuse_profile_ ? "ss006" : "t3pro";
 }
 
+// Only check blob length when upgrading a fixed-profile installation.
+static bool has_stored_identity(const char *name) {
+  nvs_handle_t h;
+  if (nvs_open(name, NVS_READONLY, &h) != ESP_OK)
+    return false;
+  size_t len = 0;
+  const auto status = nvs_get_blob(h, "ident", nullptr, &len);
+  nvs_close(h);
+  return status == ESP_OK && len == sizeof(miot_auth_identity_t);
+}
+
+Profile MiotT3Pro::select_boot_profile(size_t saved) {
+  const bool migrate = saved > 1;
+  const auto profile = choose_profile(saved, migrate && has_stored_identity("t3pro"),
+                                      migrate && has_stored_identity("ss006"));
+  this->shuse_profile_ = profile == Profile::SHUSE;
+  this->report_interval_ms_ = profile_settings(profile).report_ms;
+  return profile;
+}
+
 bool MiotT3Pro::get_shuse_reading_(void *user, uint8_t service, uint16_t property, miot_spec_value_t *out) {
   return static_cast<MiotT3Pro *>(user)->shuse_readings_.get(service, property, out);
 }

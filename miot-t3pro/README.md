@@ -1,5 +1,7 @@
 # miot-t3pro —— 米家温湿度计 3 Pro 替代固件
 
+> 需要保留 ESPHome 并在 3 Pro 和树色 SS006 之间切换时，请看 [v20.1 通用版说明](esphome/README-ALL-IN-ONE.md)。以下内容仅适用于原生米家方案。
+
 给本仓库的硬件提供**第二条固件路线**：不走 ESPHome / Home Assistant，而是把大金
 BRY88AA151K / BRY88AB151K 伪装成**米家智能温湿度计 3 Pro**（`MJWSD07MMC`，
 PID `0x9AB9`），用**官方原版米家 App** 直接添加、绑定、看数，数据经蓝牙网关

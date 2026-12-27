@@ -1,0 +1,58 @@
+packages:
+  daikin: !include daikin-air-universal.yaml
+
+esphome:
+  build_path: build/daikin-all-in-one
+  project:
+    version: "AA-AB-v20.1-en"
+  on_boot:
+    # Resolve the active profile once, before number setup (800), sensors (700)
+    # and ESP32BLE (350). The selector is a pending choice until the next boot.
+    - priority: 850
+      then:
+        - lambda: |-
+            size_t saved = 2;
+            auto preference = id(mihome_model).make_entity_preference<size_t>();
+            if (!preference.load(&saved)) saved = 2;
+            const auto active = id(miot)->select_boot_profile(saved);
+            const auto settings = miot_t3pro::profile_settings(active);
+            if (saved > 1) {
+              auto call = id(mihome_model).make_call();
+              call.set_index(static_cast<size_t>(active));
+              call.perform();
+            }
+            id(daikin_ble).set_name(settings.ble_name);
+            id(advmingap).set_initial_value(settings.default_gap_seconds);
+            id(active_mihome_model).publish_state(id(mihome_model).option_at(static_cast<size_t>(active)));
+
+esp32_ble:
+  id: daikin_ble
+
+select:
+  - platform: template
+    id: mihome_model
+    name: "${friendly} Mi Home Model (Restart Required)"
+    entity_category: config
+    setup_priority: 900
+    options: ["Mi Temperature & Humidity Monitor 3 Pro", "Shuse SS006"]
+    initial_option: "Mi Temperature & Humidity Monitor 3 Pro"
+    restore_value: true
+    optimistic: true
+
+text_sensor:
+  - platform: template
+    id: active_mihome_model
+    name: "${friendly} Active Mi Home Model"
+    entity_category: diagnostic
+    update_interval: never
+
+sensor:
+  - id: !extend pm25_dev
+    pm_2_5:
+      on_value:
+        - lambda: |-
+            if (id(miot)->is_shuse()) id(miot)->set_pm25(x);
+  - id: !extend tvocsensor
+    on_value:
+      - lambda: |-
+          if (id(miot)->is_shuse()) id(miot)->set_tvoc(x);

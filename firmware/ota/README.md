@@ -1,3 +1,17 @@
+# 大金 OTA 固件
+
+## v20.1 通用版
+
+[下载 daikin-air-aa-ab-v20.1-en.ota.bin](https://raw.githubusercontent.com/casatift/daikin-air-sensor/v20.1/firmware/ota/daikin-air-aa-ab-v20.1-en.ota.bin) · [升级、配对和数据说明](../../miot-t3pro/esphome/README-ALL-IN-ONE.md)
+
+适用于已运行 ESPHome 的 BRY88AA151K 和未安装甲醛模块的 BRY88AB151K。在设备网页 **OTA Update** 上传该文件。原厂首刷 v20.1 尚未验证，三代请使用[专用固件](../../daikin-g3/README.md)。
+
+在 **DAIKIN Mi Home Model (Restart Required)** 选择 3 Pro 或 Shuse SS006，点击 **DAIKIN Restart**。确认 **DAIKIN Active Mi Home Model** 显示目标型号后，再到米家添加。旧型号条目不会自动转换。主板选项 **Board Mode** 通常保持 Auto。
+
+文件大小为 1,268,112 字节。SHA-256 为 `90e4b8a5fc365ce7b0ffd4d7a10397ba096e390f7ef1d97aedb6b100d76d5dcc`。
+
+## 旧版与其他型号
+
 点击HomeAssistant设备信息处访问设备，即可进入设备后台进行OTA Update；
 
 固件名字中2105/2005为PM2.5传感器型号，具体型号可查看设备信息-硬件；
@@ -8,7 +22,7 @@
 
 升级后可能需要重新配网，若有废弃实体，删除设备重新添加或重启HA后删除实体均可。
 
-带 `t3pro` 的固件支持以米家智能温湿度计 3 Pro 接入米家。AA 和未装甲醛模块的 AB 各有独立固件。
+以下为单板旧版。带 `t3pro` 的固件支持以米家智能温湿度计 3 Pro 接入米家。
 
 BRY88AA151K 使用单独的 v19.2.1 双模测试包。温湿度和 PM2.5 共用 GPIO23/22，TVOC 使用 AA 的模拟传感器。[下载 AA 双模 OTA](daikin-bry88aa151k-t3pro-v19.2.1-en.ota.bin) · [AA 版数据与安装说明](../../miot-t3pro/esphome/README.md#bry88aa151k-双模测试版)
 
