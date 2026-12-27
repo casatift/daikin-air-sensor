@@ -6,6 +6,8 @@
 
 适用于已运行 ESPHome 的 BRY88AA151K 和未安装甲醛模块的 BRY88AB151K。在设备网页 **OTA Update** 上传该文件。原厂首刷 v20.1 尚未验证，三代请使用[专用固件](../../daikin-g3/README.md)。
 
+通过 USB-TTL 线刷时，请到发布页下载 [Factory 合并镜像](https://github.com/casatift/daikin-air-sensor/releases/download/v20.1/daikin-air-aa-ab-v20.1-en.factory.bin)，从 `0x0` 写入。请先备份 Flash。切勿将本目录的 `.ota.bin` 写到 `0x0`。Factory 尚未实机线刷验证。
+
 在 **DAIKIN Mi Home Model (Restart Required)** 选择 3 Pro 或 Shuse SS006，点击 **DAIKIN Restart**。确认 **DAIKIN Active Mi Home Model** 显示目标型号后，再到米家添加。旧型号条目不会自动转换。主板选项 **Board Mode** 通常保持 Auto。
 
 文件大小为 1,268,112 字节。SHA-256 为 `90e4b8a5fc365ce7b0ffd4d7a10397ba096e390f7ef1d97aedb6b100d76d5dcc`。

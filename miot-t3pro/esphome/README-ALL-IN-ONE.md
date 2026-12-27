@@ -1,12 +1,32 @@
 # 大金 AA / AB 通用双模固件 v20.1
 
-[下载 OTA 固件](https://raw.githubusercontent.com/casatift/daikin-air-sensor/v20.1/firmware/ota/daikin-air-aa-ab-v20.1-en.ota.bin) · [GitHub 发布页](https://github.com/casatift/daikin-air-sensor/releases/tag/v20.1) · [编译入口](daikin-air-all-in-one.yaml)
+[GitHub 发布页](https://github.com/casatift/daikin-air-sensor/releases/tag/v20.1) · [编译入口](daikin-air-all-in-one.yaml)
 
-同一个 OTA 文件支持 **BRY88AA151K** 和**未安装甲醛模块的 BRY88AB151K**。ESPHome 和米家可以同时使用。固件自动识别大金主板和 PM2005 / PM2105，米家型号可在网页或 Home Assistant（HA）中选择，每次启用一个。
+适用于 **BRY88AA151K** 和**未装甲醛模块的 BRY88AB151K**。两种镜像使用相同的应用，自动识别 AA / AB 主板和 PM2005 / PM2105。米家型号可在 3 Pro 和树色 SS006 之间切换。原厂免拆首刷 v20.1 尚未验证。请勿用于三代彩屏或带甲醛模块的机器。
 
-> **请先核对设备。** 本版用于已有 ESPHome 的设备网页升级。原厂免拆首刷尚未验证。请勿把 OTA 文件写到串口地址 `0x0`，也请勿用于带甲醛模块的机器或三代彩屏 BRY88BBA15G。
+| 使用场景 | 下载文件 | 写入方式 |
+| --- | --- | --- |
+| 已运行 ESPHome，网页可访问 | [网页升级 OTA](https://raw.githubusercontent.com/casatift/daikin-air-sensor/v20.1/firmware/ota/daikin-air-aa-ab-v20.1-en.ota.bin) | 在 **OTA Update** 上传 `.ota.bin` |
+| USB-TTL 串口首刷或恢复 | [线刷 Factory](https://github.com/casatift/daikin-air-sensor/releases/download/v20.1/daikin-air-aa-ab-v20.1-en.factory.bin) | 从 **`0x0`** 写入完整 `.factory.bin`，ESP32、4 MB、DIO、40 MHz |
 
-## 第一次升级
+**不要混用两个文件。** 线刷会覆盖引导程序、分区表和部分存储区，可能清除配网、校正和米家绑定。请先备份完整 Flash。v20.1 Factory 已通过镜像校验，尚未实机线刷验证。
+
+## USB-TTL 串口线刷
+
+1. 从发布页单独下载 `daikin-air-aa-ab-v20.1-en.factory.bin`。v20.1 的源码压缩包内只附带 OTA 文件。核对本页下方的文件大小和 SHA-256。
+2. 按[仓库接线说明](../../README.md#旧版-esphome-编译与串口烧录)让 ESP32 进入下载模式。使用 3.3 V 串口电平，确认串口号和 Flash 容量。刷写前先备份完整 4 MB Flash。
+3. 使用支持 ESP32 的串口工具，将 **Factory** 文件作为单个镜像写入 **`0x0`**。下例使用 esptool 5，串口号 `COM6` 请按实际情况替换。备份文件名应唯一，确认读取成功后再执行写入。
+
+```sh
+python -m esptool --chip esp32 --port COM6 read-flash 0x0 0x400000 daikin-before-v20.1.bin
+python -m esptool --chip esp32 --port COM6 write-flash 0x0 daikin-air-aa-ab-v20.1-en.factory.bin
+```
+
+4. 等待写入校验通过，断电后解除 GPIO0 与 GND 的短接，再正常上电。若未保留 Wi-Fi 设置，连接 **DAIKIN Fallback Hotspot** 配网。打开设备网页确认主板和米家型号。
+
+Factory 包含引导程序、分区表、OTA 初始化数据和应用。无需再刷一遍 OTA。请勿将 Factory 上传到设备网页，也不要把 OTA 镜像从 `0x0` 写入。
+
+## ESPHome 网页升级
 
 1. 记录原有的校正值和采样间隔，下载 `daikin-air-aa-ab-v20.1-en.ota.bin`。如果下载的是源码压缩包，先解压，固件在 `firmware/ota/`。
 2. 用浏览器打开设备 IP，找到 **OTA Update**，选择上面的 `.ota.bin` 后点击 **Update**。等待升级完成和设备重新上线，再刷新页面。
@@ -63,8 +83,13 @@
 
 已在一台 BRY88AB151K 上确认主板自动识别、ESPHome 读数、3 Pro 绑定成功，以及切换后可扫描到 SS006 的待绑定广播。AA 实机、树色完成绑定、两种型号的手机直连读数和网关持续刷新仍待验证。
 
-- 文件大小为 **1,268,112 字节**，项目版本为 `AA-AB-v20.1-en`。
-- SHA-256 为 `90e4b8a5fc365ce7b0ffd4d7a10397ba096e390f7ef1d97aedb6b100d76d5dcc`。
+项目版本为 `AA-AB-v20.1-en`。Factory 内 `0x10000` 起的应用与已发布的 OTA 逐字节一致。
+
+| 文件 | 字节数 | SHA-256 |
+| --- | ---: | --- |
+| `daikin-air-aa-ab-v20.1-en.factory.bin` | 1,333,648 | `062e3043bdca7fbca82af23226ae8b083789183fe4696174e14f5c67e21afaa9` |
+| `daikin-air-aa-ab-v20.1-en.ota.bin` | 1,268,112 | `90e4b8a5fc365ce7b0ffd4d7a10397ba096e390f7ef1d97aedb6b100d76d5dcc` |
+
 - 固件已通过整机编译和镜像校验。编译报告的静态 RAM 为 76,204 字节，运行时可用内存以实机为准。
 
 ## 从源码编译

@@ -5,9 +5,16 @@
 
 ## 二代 ESPHome + 米家通用版 v20.1
 
-[下载 v20.1 OTA](https://raw.githubusercontent.com/casatift/daikin-air-sensor/v20.1/firmware/ota/daikin-air-aa-ab-v20.1-en.ota.bin) · [详细使用说明](miot-t3pro/esphome/README-ALL-IN-ONE.md) · [发布页和源码](https://github.com/casatift/daikin-air-sensor/releases/tag/v20.1)
+适用于 **BRY88AA151K** 和**未装甲醛模块的 BRY88AB151K**。两种镜像使用相同的应用，自动识别 AA / AB 主板和 PM2005 / PM2105。米家型号可在 3 Pro 和树色 SS006 之间切换。原厂免拆首刷 v20.1 尚未验证。请勿用于三代彩屏或带甲醛模块的机器。
 
-适用于已运行 ESPHome 的 **BRY88AA151K** 和**未装甲醛模块的 BRY88AB151K**。在设备网页的 **OTA Update** 上传一个 `.ota.bin` 即可。固件自动识别 AA / AB 主板和 PM2005 / PM2105，保留温湿度、CO₂、PM2.5、TVOC 及采样间隔设置。原厂免拆首刷 v20.1 尚未验证。三代彩屏请使用[三代专用固件](daikin-g3/README.md)。
+| 使用场景 | 下载文件 | 写入方式 |
+| --- | --- | --- |
+| 已运行 ESPHome，网页可访问 | [网页升级 OTA](https://raw.githubusercontent.com/casatift/daikin-air-sensor/v20.1/firmware/ota/daikin-air-aa-ab-v20.1-en.ota.bin) | 在 **OTA Update** 上传 `.ota.bin` |
+| USB-TTL 串口首刷或恢复 | [线刷 Factory](https://github.com/casatift/daikin-air-sensor/releases/download/v20.1/daikin-air-aa-ab-v20.1-en.factory.bin) | 从 **`0x0`** 写入完整 `.factory.bin`，ESP32、4 MB、DIO、40 MHz |
+
+**不要混用两个文件。** 线刷会覆盖引导程序、分区表和部分存储区，可能清除配网、校正和米家绑定。请先备份完整 Flash。v20.1 Factory 已通过镜像校验，尚未实机线刷验证。
+
+[详细安装和切换说明](miot-t3pro/esphome/README-ALL-IN-ONE.md) · [发布页和源码](https://github.com/casatift/daikin-air-sensor/releases/tag/v20.1) · [三代专用固件](daikin-g3/README.md)
 
 ### 如何切换 3 Pro 和树色
 

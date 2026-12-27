@@ -2,9 +2,16 @@
 
 ## v20.1 通用版
 
-[下载 OTA](https://raw.githubusercontent.com/casatift/daikin-air-sensor/v20.1/firmware/ota/daikin-air-aa-ab-v20.1-en.ota.bin) · [安装、型号切换与读数说明](README-ALL-IN-ONE.md) · [编译入口](daikin-air-all-in-one.yaml)
+适用于 **BRY88AA151K** 和**未装甲醛模块的 BRY88AB151K**。两种镜像使用相同的应用，自动识别 AA / AB 主板和 PM2005 / PM2105。米家型号可在 3 Pro 和树色 SS006 之间切换。原厂免拆首刷 v20.1 尚未验证。请勿用于三代彩屏或带甲醛模块的机器。
 
-已运行 ESPHome 的 BRY88AA151K 和未装甲醛模块的 BRY88AB151K 共用一个文件。网页升级后，在 **DAIKIN Mi Home Model (Restart Required)** 选择 3 Pro 或 Shuse SS006，点击 **DAIKIN Restart**。重启后核对 **DAIKIN Active Mi Home Model**，按新型号重新添加到米家。**Board Mode** 用于选择主板，通常保持 Auto。
+| 使用场景 | 下载文件 | 写入方式 |
+| --- | --- | --- |
+| 已运行 ESPHome，网页可访问 | [网页升级 OTA](https://raw.githubusercontent.com/casatift/daikin-air-sensor/v20.1/firmware/ota/daikin-air-aa-ab-v20.1-en.ota.bin) | 在 **OTA Update** 上传 `.ota.bin` |
+| USB-TTL 串口首刷或恢复 | [线刷 Factory](https://github.com/casatift/daikin-air-sensor/releases/download/v20.1/daikin-air-aa-ab-v20.1-en.factory.bin) | 从 **`0x0`** 写入完整 `.factory.bin`，ESP32、4 MB、DIO、40 MHz |
+
+**不要混用两个文件。** 线刷会覆盖引导程序、分区表和部分存储区，可能清除配网、校正和米家绑定。请先备份完整 Flash。v20.1 Factory 已通过镜像校验，尚未实机线刷验证。
+
+[安装、型号切换与读数说明](README-ALL-IN-ONE.md) · [编译入口](daikin-air-all-in-one.yaml)
 
 已在一台 BRY88AB151K 上确认主板自动识别、ESPHome 读数、3 Pro 绑定成功，以及切换后可扫描到 SS006 的待绑定广播。AA 实机、树色完成绑定、两种型号的手机直连读数和网关持续刷新仍待验证。
 
