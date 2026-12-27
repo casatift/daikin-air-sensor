@@ -5,12 +5,12 @@
 
 ## 二代 ESPHome + 米家通用版 v20.1
 
-适用于 **BRY88AA151K** 和**未装甲醛模块的 BRY88AB151K**。两种镜像使用相同的应用，自动识别 AA / AB 主板和 PM2005 / PM2105。米家型号可在 3 Pro 和树色 SS006 之间切换。原厂免拆首刷 v20.1 尚未验证。请勿用于三代彩屏或带甲醛模块的机器。
+适用于 **BRY88AA151K**（串口线刷 Factory 镜像）和**未装甲醛模块的 BRY88AB151K**（支持[原厂免拆 OTA](README-STOCK-OTA.md)或已装 ESPHome 网页 OTA）。两种镜像使用相同的应用，自动识别 AA / AB 主板和 PM2005 / PM2105，米家型号可在 **米家智能温湿度计 3 Pro** 和 **树色 SS006** 之间自由切换。请勿用于三代彩屏或带甲醛模块的机器。
 
 | 使用场景 | 下载文件 | 写入方式 |
 | --- | --- | --- |
-| 已运行 ESPHome，网页可访问 | [网页升级 OTA](https://raw.githubusercontent.com/casatift/daikin-air-sensor/v20.1/firmware/ota/daikin-air-aa-ab-v20.1-en.ota.bin) | 在 **OTA Update** 上传 `.ota.bin` |
-| USB-TTL 串口首刷或恢复 | [线刷 Factory](https://github.com/casatift/daikin-air-sensor/releases/download/v20.1/daikin-air-aa-ab-v20.1-en.factory.bin) | 从 **`0x0`** 写入完整 `.factory.bin`，ESP32、4 MB、DIO、40 MHz |
+| 原厂 AB 机免拆首刷 / 已装 ESPHome 网页升级 | [OTA 应用镜像](https://raw.githubusercontent.com/casatift/daikin-air-sensor/v20.1/firmware/ota/daikin-air-aa-ab-v20.1-en.ota.bin) | AB 原厂机按 [AI 免拆指南](README-STOCK-OTA.md) 刷入；已装 ESPHome 在网页 **OTA Update** 上传 `.ota.bin` |
+| **AA 版串口线刷** / AB 串口首刷或救砖 | [线刷 Factory 镜像](https://github.com/casatift/daikin-air-sensor/releases/download/v20.1/daikin-air-aa-ab-v20.1-en.factory.bin) | 从 **`0x0`** 写入完整 `.factory.bin`（ESP32、4 MB、DIO、40 MHz），一步到位无需再刷 OTA |
 
 **不要混用两个文件。** 线刷会覆盖引导程序、分区表和部分存储区，可能清除配网、校正和米家绑定。请先备份完整 Flash。v20.1 Factory 已通过镜像校验，尚未实机线刷验证。
 
@@ -36,11 +36,11 @@
 
 大金三代彩屏版（`BRY88BBA15G`）已支持 **ESPHome + 米家 3 Pro 双模**（保留原厂彩屏 MCU 与开放自由 OTA，支持 HA 室外天气/PM2.5 推送、实时调亮度、免打扰与 CO₂/TVOC 校准），并附带 **Windows 本机免拆原厂 OTA 工具**（免 Docker）。详见 [daikin-g3/README.md](daikin-g3/README.md)。
 
-## 无线免拆刷机（原厂 OTA · AI 自动执行版）
+## 无线免拆刷机（原厂 OTA · AI 自动执行版，默认 v20.1）
 
-如果你的未装甲醛模块版 **BRY88AB151K** 仍运行大金原厂固件，可以直接把 [README-STOCK-OTA.md](README-STOCK-OTA.md) 链接贴给具备终端能力的 AI：AI 会自动下载并校验默认 **v19.2 双模固件**（`daikin-air-t3pro-v19.2-en.ota.bin`），向你确认机型、原厂固件及已知批次风险，引导你戳背面 `RESET` 按钮；你回复“准备好了”后由 AI 自动切 Wi-Fi 连接大金热点刷机，并在重启后自动连上 `DAIKIN Fallback Hotspot` 打开配网网页。
+如果你的未装甲醛模块版 **BRY88AB151K** 仍运行大金原厂固件，可以直接把 [README-STOCK-OTA.md](README-STOCK-OTA.md) 链接贴给具备终端能力的 AI：AI 会自动下载并校验默认 **v20.1 AA/AB 通用双模固件**（`daikin-air-aa-ab-v20.1-en.ota.bin`，支持自动识别主板与 PM2005/PM2105，刷完后可在网页/HA 中免重刷自由切换米家 3 Pro 或树色 SS006），向你确认机型、原厂固件及已知批次风险，引导你戳背面 `RESET` 按钮；你回复“准备好了”后由 AI 自动切 Wi-Fi 连接大金热点刷机，并在重启后自动连上 `DAIKIN Fallback Hotspot` 打开配网网页。
 
-> 注意：目前已实测 3 台原厂机免拆首刷正常启动，各平台也有大量用户反馈刷机成功；目前仅 1 人提交 Issue 反馈老版原厂二级引导（`ESP-IDF v3.3-beta3`）在免拆 OTA 后循环复位。如遇刷完无热点，可按 [README-STOCK-OTA.md#串口恢复](README-STOCK-OTA.md#串口恢复) 直接串口写入 [v19.2 Factory 镜像](firmware/daikin-air-t3pro-v19.2-en.factory.bin) 一步救回。已运行 ESPHome 的适用设备可直接通过网页 [升级到 v20.1](miot-t3pro/esphome/README-ALL-IN-ONE.md)。
+> 注意：目前已实测多台原厂机免拆首刷正常启动（v20.1 已实测完成），各平台也有大量用户反馈刷机成功；目前仅 1 人提交 Issue 反馈老版原厂二级引导（`ESP-IDF v3.3-beta3`）在免拆 OTA 后循环复位。如遇刷完无热点，可按 [README-STOCK-OTA.md#串口恢复](README-STOCK-OTA.md#串口恢复) 直接串口写入 [v20.1 Factory 镜像](firmware/daikin-air-aa-ab-v20.1-en.factory.bin) 一步救回。**`BRY88AA151K`** 请直接用该 [v20.1 Factory 镜像](firmware/daikin-air-aa-ab-v20.1-en.factory.bin) 串口线刷到 `0x0`；已运行 ESPHome 的 AA/AB 设备直接网页 [升级到 v20.1](miot-t3pro/esphome/README-ALL-IN-ONE.md) 即可。
 
 ## 旧版 ESPHome 编译与串口烧录
 1.按照参考链接[视频教程](https://www.bilibili.com/video/BV1PY4y1y7sE)进行拆解。
