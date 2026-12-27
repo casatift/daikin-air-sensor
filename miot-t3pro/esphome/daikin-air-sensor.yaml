@@ -202,6 +202,7 @@ sensor:
             return std::min(x * id(tvocmultiply).state, id(tvocmax).state);
 
   - platform: hdc1080
+    id: temperature_humidity_hdc1080
     i2c_id: th_bus
     update_interval: 6s
     temperature:

@@ -12,6 +12,23 @@
 
 升级后在米家 App 的「添加设备」搜索米家智能温湿度计 3 Pro。需要清除设备端米家绑定时，在设备网页使用 **Mi Home Re-pair** 按钮。
 
+## BRY88AA151K 双模测试版
+
+AA 的 HDC1080（`0x40`）和 PM2.5 传感器（`0x28`）共用 SDA GPIO23、SCL GPIO22。AA 版按原仓库纯 ESPHome 配置使用 50 kHz 的共用总线，每 15 秒读取温湿度。AB 版的 HDC1080 使用独立的 GPIO19/21 总线。
+
+- **ESPHome / Home Assistant** 显示温湿度、CO₂、PM2.5 和 TVOC。PM2005 / PM2105 自动识别，保留 PM2.5 采样间隔滑条。TVOC 取 GPIO34 上 TGS2602 的模拟电压，沿用原 AA 固件的预热、滤波和相对基线换算。页面上的 µg/m³ 为估算值。
+- **米家** 添加为米家智能温湿度计 3 Pro，显示温度、湿度和 CO₂。温湿度沿用 HA 的校正结果，AA 默认温度减 1 °C、湿度乘 1.00。升级前手动保存过校正值的设备可在升级后核对这两个设置。
+
+已运行 ESPHome 的 AA 设备可从网页 **OTA Update** 上传 AA 应用镜像。重启后核对项目版本 `T3PRO-AA-v19.2.1-en`。旧 AA 纯 ESPHome 固件的主机名带 MAC 后缀，升级后如旧地址失效，可从路由器查找设备 IP。原厂 AA 的免拆首刷仍待实机验证。
+
+[下载 AA 双模 OTA](../../firmware/ota/daikin-bry88aa151k-t3pro-v19.2.1-en.ota.bin)。镜像为 1,255,360 字节，SHA-256 为 `304baabbfa20612b947165b71b7f347781efa090b5bdf661fc6f2d30ead4097f`。已通过编译和镜像校验，AA 实机读数和米家配对待验证。
+
+构建入口为 [daikin-bry88aa151k-t3pro.yaml](daikin-bry88aa151k-t3pro.yaml)。
+
+```sh
+esphome compile daikin-bry88aa151k-t3pro.yaml
+```
+
 ## 树色 SS006 双模测试版
 
 适用于未安装甲醛模块的 BRY88AB151K。树色测试版沿用 v19.2 的 ESPHome 设备名、HA 实体、网页和 OTA 入口。已有 ESPHome 设备可通过网页 **OTA Update** 上传树色版应用镜像。树色版从原厂固件首刷的兼容性仍待实机验证。

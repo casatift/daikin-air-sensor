@@ -8,7 +8,9 @@
 
 升级后可能需要重新配网，若有废弃实体，删除设备重新添加或重启HA后删除实体均可。
 
-带t3pro支持以米家智能温湿度计3pro接入米家，当前仅支持不带ch2o的bry88ab151k升级
+带 `t3pro` 的固件支持以米家智能温湿度计 3 Pro 接入米家。AA 和未装甲醛模块的 AB 各有独立固件。
+
+BRY88AA151K 使用单独的 v19.2.1 双模测试包。温湿度和 PM2.5 共用 GPIO23/22，TVOC 使用 AA 的模拟传感器。[下载 AA 双模 OTA](daikin-bry88aa151k-t3pro-v19.2.1-en.ota.bin) · [AA 版数据与安装说明](../../miot-t3pro/esphome/README.md#bry88aa151k-双模测试版)
 
 BRY88AB151K 的 v19.2 固件自动识别 PM2005 和 PM2105，可通过英文滑条设置 PM2.5 采样间隔。SGP30 每秒采样，TVOC 正常情况下每 15 秒上报到 Home Assistant。[下载 v19.2 OTA 固件](daikin-air-t3pro-v19.2-en.ota.bin) · [刷机和编译说明](../../miot-t3pro/esphome/) · [v19.1](daikin-air-t3pro-v19.1-en.ota.bin) · [v18](daikin-air-t3pro-v18.ota.bin)
 

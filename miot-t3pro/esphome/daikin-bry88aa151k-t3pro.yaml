@@ -1,0 +1,67 @@
+packages:
+  daikin: !include daikin-air-sensor.yaml
+
+esphome:
+  build_path: build/daikin-air-aa
+  project:
+    name: "DAIKIN.BRY88AA151K"
+    version: "T3PRO-AA-v19.2.1-en"
+
+# On the AA board, HDC1080 and the PM sensor share GPIO23/GPIO22.
+i2c:
+  - id: !remove th_bus
+  - id: !extend pm25_bus
+    frequency: 50kHz
+
+sensor:
+  - id: !extend temperature_humidity_hdc1080
+    i2c_id: pm25_bus
+    update_interval: 15s
+  - id: !remove tvoc_sgp30
+  - platform: adc
+    pin: GPIO34
+    attenuation: auto
+    name: "${friendly} TVOC Sensor"
+    id: tvocsensor
+    device_class: volatile_organic_compounds
+    unit_of_measurement: "µg/m³"
+    accuracy_decimals: 0
+    update_interval: 3s
+    filters:
+      - skip_initial: 12
+      - median:
+      - lambda: |-
+          if (!std::isfinite(x))
+            return {};
+          static float baseline = x;
+          baseline = std::min(baseline, x);
+          return std::min((x - baseline) * 3000.0f * id(tvocmultiply).state, id(tvocmax).state);
+
+switch:
+  - id: !extend co2led
+    pin: GPIO5
+
+binary_sensor:
+  - id: !extend RESET
+    pin: GPIO19
+
+number:
+  - id: !extend tvocthreshold
+    max_value: 10000
+  - id: !extend tvocmax
+    min_value: 3000
+    max_value: 10000
+    initial_value: 5000
+  - id: !extend tvocmultiply
+    min_value: 0.3
+    max_value: 3
+    step: 0.05
+    initial_value: 1
+  - id: !extend humiditymultiply
+    min_value: 0.9
+    max_value: 1.1
+    initial_value: 1
+  - id: !extend temperatureoffset
+    min_value: -2
+    max_value: 3
+    initial_value: 1
